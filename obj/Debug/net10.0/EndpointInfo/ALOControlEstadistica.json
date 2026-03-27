@@ -1,0 +1,52 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "ALOControlEstadistica | v1",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "https://localhost:7135"
+    },
+    {
+      "url": "http://localhost:5251"
+    }
+  ],
+  "paths": {
+    "/api/Kpi/{nombreKpi}/{archivoKpi}": {
+      "get": {
+        "tags": [
+          "Kpi"
+        ],
+        "parameters": [
+          {
+            "name": "nombreKpi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "archivoKpi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Kpi"
+    }
+  ]
+}

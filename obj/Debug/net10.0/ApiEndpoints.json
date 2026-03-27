@@ -1,0 +1,23 @@
+[
+  {
+    "ContainingType": "ALOControlEstadistica.Controllers.KpiController",
+    "Method": "GetDynamicKpi",
+    "RelativePath": "api/Kpi/{nombreKpi}/{archivoKpi}",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "nombreKpi",
+        "Type": "System.String",
+        "IsRequired": true
+      },
+      {
+        "Name": "archivoKpi",
+        "Type": "System.String",
+        "IsRequired": false
+      }
+    ],
+    "ReturnTypes": []
+  }
+]

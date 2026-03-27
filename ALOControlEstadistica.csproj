@@ -1,0 +1,205 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Remove="Queries\ConcurrenciaBloqueos\Deadlocksporminuto.sql" />
+    <None Remove="Queries\ConcurrenciaBloqueos\Longestblockingsession.sql" />
+    <None Remove="Queries\ConcurrenciaBloqueos\Numerodeconexionesactivas.sql" />
+    <None Remove="Queries\ConcurrenciaBloqueos\Tiempopromediodeespera.sql" />
+    <None Remove="Queries\ConcurrenciaBloqueos\Waitsportipo.sql" />
+    <None Remove="Queries\Disponibilidad\Estadodereplicasalwayson.sql" />
+    <None Remove="Queries\Disponibilidad\Failover.sql" />
+    <None Remove="Queries\Disponibilidad\Latenciadereplicasecundaria.sql" />
+    <None Remove="Queries\Disponibilidad\Recoverytime.sql" />
+    <None Remove="Queries\MantenimientoSalud\Fragmentaciondeindices.sql" />
+    <None Remove="Queries\MantenimientoSalud\Frecuenciadebackups.sql" />
+    <None Remove="Queries\MantenimientoSalud\Integridaddebasededatos.sql" />
+    <None Remove="Queries\MantenimientoSalud\RTO.sql" />
+    <None Remove="Queries\MantenimientoSalud\Tamañodellog.sql" />
+    <None Remove="Queries\QueryStore\Regresionderendimiento.sql" />
+    <None Remove="Queries\QueryStore\Tendencias.sql" />
+    <None Remove="Queries\QueryStore\TopconsultasCPU.sql" />
+    <None Remove="Queries\QueryStore\Variaciondeplanes.sql" />
+    <None Remove="Queries\RendimientoConsultas\Consultaslentas.sql" />
+    <None Remove="Queries\RendimientoConsultas\Consultaslentasduracion.sql" />
+    <None Remove="Queries\RendimientoConsultas\Consultasmasconsumo.sql" />
+    <None Remove="Queries\RendimientoConsultas\Consultasmasfrecuentes.sql" />
+    <None Remove="Queries\RendimientoConsultas\Consultasmasrecompilaciones.sql" />
+    <None Remove="Queries\RendimientoConsultas\Consultasplanes.sql" />
+    <None Remove="Queries\RendimientoConsultas\Consultastiempopromedio.sql" />
+    <None Remove="Queries\RendimientoConsultas\CPUporconsulta.sql" />
+    <None Remove="Queries\RendimientoConsultas\Lecturasfisicas.sql" />
+    <None Remove="Queries\RendimientoConsultas\Lecturaslogicas.sql" />
+    <None Remove="Queries\RendimientoDiscoIO\Fragmentacion.sql" />
+    <None Remove="Queries\RendimientoDiscoIO\IOStall.sql" />
+    <None Remove="Queries\RendimientoDiscoIO\Latencialecturaescritura.sql" />
+    <None Remove="Queries\RendimientoDiscoIO\Tamañoarchivos.sql" />
+    <None Remove="Queries\RendimientoDiscoIO\ThroughputIO.sql" />
+    <None Remove="Queries\Seguridad\Accesossensibles.sql" />
+    <None Remove="Queries\Seguridad\Falloslogin.sql" />
+    <None Remove="Queries\Seguridad\Rolesypermisos.sql" />
+    <None Remove="Queries\Seguridad\Usoprivilegiadas.sql" />
+    <None Remove="Queries\UsoRecursos\BufferCache.sql" />
+    <None Remove="Queries\UsoRecursos\FreeLazy.sql" />
+    <None Remove="Queries\UsoRecursos\MemoryGrantsPendign.sql" />
+    <None Remove="Queries\UsoRecursos\PLE.sql" />
+    <None Remove="Queries\UsoRecursos\UsoCPU.sql" />
+    <None Remove="Queries\UsoRecursos\Usodememoria.sql" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="Queries\Disponibilidad\Estadodereplicasalwayson.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Queries\Disponibilidad\Failover.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Queries\Disponibilidad\Latenciadereplicasecundaria.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Queries\Disponibilidad\Recoverytime.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="Queries\ConcurrenciaBloqueos\Deadlocksporminuto.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Queries\ConcurrenciaBloqueos\Longestblockingsession.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Queries\ConcurrenciaBloqueos\Numerodeconexionesactivas.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Queries\ConcurrenciaBloqueos\Tiempopromediodeespera.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Queries\ConcurrenciaBloqueos\Waitsportipo.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Queries\MantenimientoSalud\Fragmentaciondeindices.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Queries\MantenimientoSalud\Frecuenciadebackups.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Queries\MantenimientoSalud\Integridaddebasededatos.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Queries\MantenimientoSalud\RTO.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Queries\MantenimientoSalud\Tamañodellog.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Queries\QueryStore\Regresionderendimiento.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Queries\QueryStore\Tendencias.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Queries\QueryStore\TopconsultasCPU.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Queries\QueryStore\Variaciondeplanes.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Queries\RendimientoConsultas\Consultaslentas.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Queries\RendimientoConsultas\Consultaslentasduracion.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Queries\RendimientoConsultas\Consultasmasconsumo.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Queries\RendimientoConsultas\Consultasmasfrecuentes.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Queries\RendimientoConsultas\Consultasmasrecompilaciones.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Queries\RendimientoConsultas\Consultasplanes.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Queries\RendimientoConsultas\Consultastiempopromedio.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Queries\RendimientoConsultas\CPUporconsulta.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Queries\RendimientoConsultas\Lecturasfisicas.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Queries\RendimientoConsultas\Lecturaslogicas.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Queries\RendimientoDiscoIO\Fragmentacion.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Queries\RendimientoDiscoIO\IOStall.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Queries\RendimientoDiscoIO\Latencialecturaescritura.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Queries\RendimientoDiscoIO\Tamañoarchivos.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Queries\RendimientoDiscoIO\ThroughputIO.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Queries\Seguridad\Accesossensibles.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Queries\Seguridad\Falloslogin.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Queries\Seguridad\Rolesypermisos.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Queries\Seguridad\Usoprivilegiadas.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Queries\UsoRecursos\BufferCache.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Queries\UsoRecursos\FreeLazy.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Queries\UsoRecursos\MemoryGrantsPendign.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Queries\UsoRecursos\PLE.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Queries\UsoRecursos\UsoCPU.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Queries\UsoRecursos\Usodememoria.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.3" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.5" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.5" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.5">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+	  <PackageReference Include="Dapper" Version="2.1.35" />
+	  <PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.1" />
+  </ItemGroup>
+
+</Project>
