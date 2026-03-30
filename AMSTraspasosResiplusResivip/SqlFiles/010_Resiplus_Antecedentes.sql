@@ -1,4 +1,7 @@
-INSERT INTO AyFaResidenciaGestora.dbo.Antecedentes 
+-- Origen: {Origen} | Destino: {Destino}
+-- Migración del historial de patologías y antecedentes médicos
+
+INSERT INTO {Destino}.dbo.Antecedentes 
 (
     ResidenteId,
     Fecha,
@@ -8,16 +11,19 @@ INSERT INTO AyFaResidenciaGestora.dbo.Antecedentes
 SELECT
     r.IdResidenteResiteVIP AS ResidenteId,
     rf.Fecha,
-    14,
+    14, -- ID para antecedentes en la base de destino
     CAST(af.Antecedente AS NVARCHAR(MAX))
         + CASE 
             WHEN rf.Observaciones IS NULL OR LTRIM(RTRIM(CAST(rf.Observaciones AS NVARCHAR(MAX)))) = ''
             THEN ''
             ELSE ' ,Observaciones: ' + CAST(rf.Observaciones AS NVARCHAR(MAX))
           END
-FROM DatosResidencia_001_01.dbo.ResiAntecedentes rf
-INNER JOIN DatosResidencia_001_01.dbo.Residentes r
+FROM {Origen}.dbo.ResiAntecedentes rf
+INNER JOIN {Origen}.dbo.Residentes r
     ON rf.IdResidente = r.IdResidente
-LEFT JOIN DatosResidencia_001_01.dbo.Antecedentes af
+LEFT JOIN {Origen}.dbo.Antecedentes af
     ON af.IDAntecedente = rf.IDAntecedente
 WHERE r.IdResidenteResiteVIP IS NOT NULL;
+
+-- Indispensable para que la web marque el número de filas procesadas
+SELECT @@ROWCOUNT AS FilasAfectadas;

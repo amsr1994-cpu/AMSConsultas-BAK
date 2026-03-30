@@ -1,4 +1,7 @@
-INSERT INTO AyFaResidenciaGestora.dbo.Salidas 
+-- Origen: {Origen} | Destino: {Destino}
+-- Migración del histórico de salidas, incluyendo destino y medio de transporte
+
+INSERT INTO {Destino}.dbo.Salidas 
 (
     ResidenteId,
     FechaHoraSalida,
@@ -12,11 +15,15 @@ SELECT
     rf.FechaHoraSalida,
     rf.FechaHoraEntrada,
     rf.Acompanante,
+    -- Concatenación segura de Observaciones + Destino + Transporte
     COALESCE(CAST(rf.Observaciones AS NVARCHAR(MAX)), '') + 
     CASE WHEN rf.LugarDestino IS NOT NULL THEN ' Destino: ' + rf.LugarDestino ELSE '' END +
     CASE WHEN rf.MedioTransporte IS NOT NULL THEN ', Medio trasporte: ' + rf.MedioTransporte ELSE '' END,
     rf.MotivoSalida
-FROM DatosResidencia_001_01.dbo.SalidasResidentes rf
-INNER JOIN DatosResidencia_001_01.dbo.Residentes r
+FROM {Origen}.dbo.SalidasResidentes rf
+INNER JOIN {Origen}.dbo.Residentes r
     ON rf.IdResidente = r.IdResidente
 WHERE r.IdResidenteResiteVIP IS NOT NULL;
+
+-- Reporte de filas para la interfaz web
+SELECT @@ROWCOUNT AS FilasAfectadas;

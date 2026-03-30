@@ -1,4 +1,7 @@
-INSERT INTO AyFaResidenciaGestora.dbo.Constantes 
+-- Origen: {Origen} | Destino: {Destino}
+-- Migración de registros de Pulso / Frecuencia Cardíaca a la tabla de Constantes
+
+INSERT INTO {Destino}.dbo.Constantes 
 (
     ResidenteId,
     FechaInsercion,
@@ -10,7 +13,10 @@ SELECT
     rf.FechaHora,
     rf.FechaHora,
     rf.Pulso
-FROM DatosResidencia_001_01.dbo.ResiPulso rf
-INNER JOIN DatosResidencia_001_01.dbo.Residentes r
+FROM {Origen}.dbo.ResiPulso rf
+INNER JOIN {Origen}.dbo.Residentes r
     ON rf.IdResidente = r.IdResidente
 WHERE r.IdResidenteResiteVIP IS NOT NULL;
+
+-- Reporte de filas para la interfaz web
+SELECT @@ROWCOUNT AS FilasAfectadas;

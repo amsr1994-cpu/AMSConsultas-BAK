@@ -20,4 +20,9 @@ public interface IConsultasSqlService {
     // Métodos de SQL
     Task<List<Dictionary<string, object>>> EjecutarConsultaRawAsync(string sql, string dbName);
     Task<List<string>> ObtenerTodasLasBasesDeDatosAsync();
+    Task<List<string>> LeerAsociacionesAsync();
+    Task GuardarAsociacionesAsync(List<string> asociaciones);
+
+    // Este método es el que usaremos para lanzar el SQL con origen y destino
+    Task<ResultadoTraspaso> EjecutarTraspasoAsync(string nombreScript, string dbOrigen, string dbDestino);
 }

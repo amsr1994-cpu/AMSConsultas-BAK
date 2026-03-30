@@ -1,10 +1,13 @@
-INSERT INTO AyFaResidenciaGestora.dbo.Incidencias 
+-- Origen: {Origen} | Destino: {Destino}
+-- Migración de la escala GDS a la tabla consolidada de Incidencias
+
+INSERT INTO {Destino}.dbo.Incidencias 
 (ResidenteId, FechaInsercion, FechaRegistro, IdTipoIncidencia, Descripcion)
 SELECT 
     r.IdResidenteResiteVIP AS ResidenteId,
     rf.Fecha,
     rf.Fecha,
-    15,
+    15, -- ID para Psicología
     'Escala realizada: Escala de deteriodo global (GDS).'
     + CASE 
         WHEN rf.MMSE IS NOT NULL 
@@ -23,7 +26,10 @@ SELECT
         THEN ' Valoración: ' + CONVERT(VARCHAR(MAX), rf.Valoracion)
         ELSE '' 
       END
-FROM DatosResidencia_001_01.dbo.[ValCogGds] rf
-INNER JOIN DatosResidencia_001_01.dbo.Residentes r 
+FROM {Origen}.dbo.[ValCogGds] rf
+INNER JOIN {Origen}.dbo.Residentes r 
     ON rf.IdResidente = r.IdResidente
 WHERE r.IdResidenteResiteVIP IS NOT NULL;
+
+-- Reporte de filas para la interfaz web
+SELECT @@ROWCOUNT AS FilasAfectadas;

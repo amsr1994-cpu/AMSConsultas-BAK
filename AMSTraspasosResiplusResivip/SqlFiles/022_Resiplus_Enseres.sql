@@ -1,4 +1,8 @@
-INSERT INTO AyFaResidenciaGestora.dbo.EnseresResidente 
+-- Origen: {Origen} | Destino: {Destino}
+-- Migración de pertenencias y generación automática del movimiento de entrada
+
+-- 1. Insertamos los enseres en la base de datos de destino
+INSERT INTO {Destino}.dbo.EnseresResidente 
 (
     ResidenteId,
     Categoria,
@@ -6,14 +10,16 @@ INSERT INTO AyFaResidenciaGestora.dbo.EnseresResidente
 )
 SELECT
     r.IdResidenteResiteVIP AS ResidenteId,
-    96,
+    96, -- Categoría asignada para la importación
     rf.Enser
-FROM DatosResidencia_001_01.dbo.EnseresResidentes rf
-INNER JOIN DatosResidencia_001_01.dbo.Residentes r
+FROM {Origen}.dbo.EnseresResidentes rf
+INNER JOIN {Origen}.dbo.Residentes r
     ON rf.IdResidente = r.IdResidente
 WHERE r.IdResidenteResiteVIP IS NOT NULL;
 
-INSERT INTO AyFaResidenciaGestora.dbo.MovimientosEnseresResidente 
+-- 2. Creamos el movimiento de entrada para los enseres recién creados
+-- NOTA: Este paso asume que la tabla de destino está vacía o se filtra por proceso
+INSERT INTO {Destino}.dbo.MovimientosEnseresResidente 
 (
     EnserId,
     Cantidad,
@@ -25,4 +31,7 @@ SELECT
     1,
     GETDATE(),
     'Importación'
-FROM AyFaResidenciaGestora.dbo.EnseresResidente  rf
+FROM {Destino}.dbo.EnseresResidente rf;
+
+-- Reporte de filas (mostrará las filas del segundo INSERT)
+SELECT @@ROWCOUNT AS FilasAfectadas;

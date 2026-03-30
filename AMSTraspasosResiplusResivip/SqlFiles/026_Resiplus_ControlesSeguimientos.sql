@@ -1,5 +1,7 @@
--- Created by GitHub Copilot in SSMS - review carefully before executing
-INSERT INTO AyFaResidenciaGestora.dbo.HistoriaClinica 
+-- Origen: {Origen} | Destino: {Destino}
+-- Migración de la historia clínica médica, consolidando motivo, exploración y tratamiento
+
+INSERT INTO {Destino}.dbo.HistoriaClinica 
 (
     ResidenteId,
     FechaInsercion,
@@ -11,17 +13,21 @@ SELECT
     r.IdResidenteResiteVIP AS ResidenteId,
     GETDATE(),
     rf.Fecha,
+    -- Concatenación inteligente para mantener toda la información médica en un solo campo
     COALESCE(CAST(rf.MotivoConsulta AS NVARCHAR(MAX)), '') + 
     CASE WHEN rf.Exploracion IS NOT NULL 
-    THEN ' Exploracion: ' + CAST(rf.Exploracion AS NVARCHAR(MAX)) 
-    ELSE '' 
+        THEN ' Exploracion: ' + CAST(rf.Exploracion AS NVARCHAR(MAX)) 
+        ELSE '' 
     END +
     CASE WHEN rf.Tratamiento IS NOT NULL 
-    THEN ' Tratamiento: ' + CAST(rf.Tratamiento AS NVARCHAR(MAX)) 
-    ELSE '' 
+        THEN ' Tratamiento: ' + CAST(rf.Tratamiento AS NVARCHAR(MAX)) 
+        ELSE '' 
     END,
-    LEFT(CAST(rf.Descripcion AS NVARCHAR(MAX)), 50)  -- Convierte primero, luego trunca
-FROM DatosResidencia_001_01.dbo.ControlesSeguimientos rf
-INNER JOIN DatosResidencia_001_01.dbo.Residentes r
+    LEFT(CAST(rf.Descripcion AS NVARCHAR(MAX)), 50) -- Truncado de seguridad para el campo Tipo
+FROM {Origen}.dbo.ControlesSeguimientos rf
+INNER JOIN {Origen}.dbo.Residentes r
     ON rf.IdResidente = r.IdResidente
 WHERE r.IdResidenteResiteVIP IS NOT NULL;
+
+-- Reporte de filas para la interfaz web
+SELECT @@ROWCOUNT AS FilasAfectadas;

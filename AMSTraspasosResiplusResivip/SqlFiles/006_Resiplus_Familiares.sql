@@ -1,6 +1,8 @@
--- Created by GitHub Copilot in SSMS - review carefully before executing
+-- PASO 1: Crear/actualizar la función en la base de datos de DESTINO
+-- Usamos {Destino} para asegurarnos de que la función se cree donde vamos a insertar
+USE [{Destino}];
+GO
 
--- PASO 1: Crear/actualizar la función
 CREATE OR ALTER FUNCTION dbo.fn_SepararNombreApellidos
 (
     @NombreCompleto NVARCHAR(255)
@@ -44,7 +46,9 @@ RETURN
 GO
 
 -- PASO 2: Insertar con los tres campos separados
-INSERT INTO AyFaResidenciaGestora.dbo.Familiares
+-- Origen: {Origen} | Destino: {Destino}
+
+INSERT INTO {Destino}.dbo.Familiares
 (
     ResidenteId,
     Nombre,
@@ -83,8 +87,8 @@ SELECT
         WHEN 28 THEN 16
         else -1
     END AS Parentesco
-FROM DatosResidencia_001_01.dbo.Familiares f
-INNER JOIN DatosResidencia_001_01.dbo.Residentes r
+FROM {Origen}.dbo.Familiares f
+INNER JOIN {Origen}.dbo.Residentes r
     ON f.IdResidente = r.IdResidente
-CROSS APPLY dbo.fn_SepararNombreApellidos(f.Nombre) sn
+CROSS APPLY {Destino}.dbo.fn_SepararNombreApellidos(f.Nombre) sn
 WHERE r.IdResidenteResiteVIP IS NOT NULL;

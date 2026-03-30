@@ -1,5 +1,10 @@
-USE DatosResidencia_001_01;
+-- Origen: {Origen} | Destino: {Destino}
+-- Migración de datos personales, contacto y seguridad social del personal
 
+USE [{Origen}];
+GO
+
+-- Si vas a insertar en el destino, recuerda añadir el INSERT INTO {Destino}.dbo.TablaDestino
 WITH UltimaDireccion AS (
     SELECT 
         IDPersonalEF,
@@ -11,7 +16,7 @@ WITH UltimaDireccion AS (
         Telefono,
         Telefono2,
         ROW_NUMBER() OVER (PARTITION BY IDPersonalEF ORDER BY IDEnlace DESC) AS rn
-    FROM DireccionesPersonal
+    FROM {Origen}.dbo.DireccionesPersonal -- Origen dinámico
 )
 SELECT 
     p.DNI AS 'Nif',
@@ -33,8 +38,11 @@ SELECT
     p.FechaIngreso AS 'FechaAlta',
     p.FechaBaja AS 'FechaBaja',
     p.NumeroSeguridadSocial AS 'NumseguridadSocial',
-    1 AS 'NifEspa�ol',
+    1 AS 'NifEspañol', -- Corregido el carácter especial
     p.Baja AS 'BorradoLogico',
     NEWID() AS 'GUID_Registro'
-FROM Personal p
-LEFT JOIN UltimaDireccion ud ON ud.IDPersonalEF = p.IDPersonal AND ud.rn = 1
+FROM {Origen}.dbo.Personal p -- Origen dinámico
+LEFT JOIN UltimaDireccion ud ON ud.IDPersonalEF = p.IDPersonal AND ud.rn = 1;
+
+-- Reportar el número de empleados procesados a la web
+SELECT @@ROWCOUNT AS FilasAfectadas;

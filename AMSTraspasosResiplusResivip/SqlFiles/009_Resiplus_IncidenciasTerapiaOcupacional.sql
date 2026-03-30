@@ -1,4 +1,7 @@
-INSERT INTO AyFaResidenciaGestora.dbo.Incidencias 
+-- Origen: {Origen} | Destino: {Destino}
+-- Migración de actividades de Terapia Ocupacional a la tabla de incidencias global
+
+INSERT INTO {Destino}.dbo.Incidencias 
 (
     ResidenteId,
     Descripcion,
@@ -16,10 +19,13 @@ SELECT
           END,
     rf.Fecha,
     rf.Fecha,
-    13
-FROM DatosResidencia_001_01.dbo.ResiActTOC rf
-INNER JOIN DatosResidencia_001_01.dbo.Residentes r
+    13 -- ID específico para Terapia Ocupacional en la base de destino
+FROM {Origen}.dbo.ResiActTOC rf
+INNER JOIN {Origen}.dbo.Residentes r
     ON rf.IdResidente = r.IdResidente
-LEFT JOIN DatosResidencia_001_01.dbo.ActividadesTOC af
+LEFT JOIN {Origen}.dbo.ActividadesTOC af
     ON af.IDActividad = rf.IDActividad
 WHERE r.IdResidenteResiteVIP IS NOT NULL;
+
+-- Indispensable para que la web marque el número de filas procesadas
+SELECT @@ROWCOUNT AS FilasAfectadas;

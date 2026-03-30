@@ -74,6 +74,53 @@ public class ConsultasSqlController : ControllerBase {
             return NotFound(ex.Message);
         }
     }
+
+    // --- ENDPOINTS PARA ASOCIACIONES DE TRASPASO ---
+
+    [HttpGet("asociaciones")]
+    public async Task<ActionResult<List<string>>> GetAsociaciones() {
+        try {
+            var asociaciones = await _service.LeerAsociacionesAsync();
+            return Ok(asociaciones);
+        } catch (Exception ex) {
+            return StatusCode(500, $"Error al leer asociaciones: {ex.Message}");
+        }
+    }
+
+    [HttpPost("asociaciones")]
+    public async Task<IActionResult> SaveAsociaciones([FromBody] List<string> asociaciones) {
+        try {
+            if (asociaciones == null) return BadRequest("La lista no puede ser nula.");
+
+            await _service.GuardarAsociacionesAsync(asociaciones);
+            return Ok(new { mensaje = "Asociaciones guardadas correctamente." });
+        } catch (Exception ex) {
+            return StatusCode(500, $"Error al guardar asociaciones: {ex.Message}");
+        }
+    }
+    // --- NUEVO ENDPOINT PARA LANZAR TRASPASOS ---
+    [HttpPost("ejecutar-traspaso")]
+    public async Task<IActionResult> LanzarTraspaso([FromBody] TraspasoRequest req) {
+        try {
+            // Validamos que nos llegue información
+            if (req == null || string.IsNullOrEmpty(req.Nombre))
+                return BadRequest("Datos de traspaso incompletos.");
+
+            // Llamamos al motor de ejecución del servicio que actualizamos antes
+            var resultado = await _service.EjecutarTraspasoAsync(req.Nombre, req.Origen, req.Destino);
+
+            // Si la ejecución fue bien (Exito = true), devolvemos un 200 OK
+            if (resultado.Exito) {
+                return Ok(resultado);
+            } else {
+                // Si el SQL falló por sintaxis o permisos, devolvemos el error específico
+                return BadRequest(resultado.Mensaje);
+            }
+        } catch (Exception ex) {
+            // Si algo explotó de forma inesperada (ej: servidor caído)
+            return StatusCode(500, $"Error interno en el servidor: {ex.Message}");
+        }
+    }
 }
 
 // --- CLASES DE APOYO (DTOs) ---

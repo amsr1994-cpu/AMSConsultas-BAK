@@ -1,4 +1,7 @@
-INSERT INTO AyFaResidenciaGestora.dbo.Visitas 
+-- Origen: {Origen} | Destino: {Destino}
+-- Migración del histórico de visitas de familiares a residentes
+
+INSERT INTO {Destino}.dbo.Visitas 
 (
     ResidenteId,
     FechaDesde,
@@ -18,9 +21,12 @@ SELECT
     rf.Familiar,
     rf.Observaciones,
     GETDATE(),
-    NEWID(),
-    1
-FROM DatosResidencia_001_01.dbo.VisitasFamiliares rf
-INNER JOIN DatosResidencia_001_01.dbo.Residentes r
+    NEWID(), -- Generamos un GUID único para el registro de destino
+    1 -- ID del creador por defecto (Admin/Sistema)
+FROM {Origen}.dbo.VisitasFamiliares rf
+INNER JOIN {Origen}.dbo.Residentes r
     ON rf.IdResidente = r.IdResidente
 WHERE r.IdResidenteResiteVIP IS NOT NULL;
+
+-- Reporte de filas para la interfaz web
+SELECT @@ROWCOUNT AS FilasAfectadas;

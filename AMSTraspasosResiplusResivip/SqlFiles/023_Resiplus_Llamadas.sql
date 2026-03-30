@@ -1,4 +1,7 @@
-INSERT INTO AyFaResidenciaGestora.dbo.Llamadas 
+-- Origen: {Origen} | Destino: {Destino}
+-- Migración del histórico de llamadas (inicio, fin y contacto) de los residentes
+
+INSERT INTO {Destino}.dbo.Llamadas 
 (
     ResidenteId,
     FechaHoraInicio,
@@ -12,8 +15,10 @@ SELECT
     rf.FechaHoraLlamadaFin,
     rf.Contacto,
     rf.Observaciones
-FROM DatosResidencia_001_01.dbo.RegistroLlamadas rf
-INNER JOIN DatosResidencia_001_01.dbo.Residentes r
+FROM {Origen}.dbo.RegistroLlamadas rf
+INNER JOIN {Origen}.dbo.Residentes r
     ON rf.IdResidente = r.IdResidente
 WHERE r.IdResidenteResiteVIP IS NOT NULL;
 
+-- Reporte de filas para la interfaz web
+SELECT @@ROWCOUNT AS FilasAfectadas;

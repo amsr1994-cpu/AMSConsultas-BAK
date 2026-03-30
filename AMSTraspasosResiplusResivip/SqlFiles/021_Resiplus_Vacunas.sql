@@ -1,4 +1,7 @@
-INSERT INTO AyFaResidenciaGestora.dbo.Vacunas 
+-- Origen: {Origen} | Destino: {Destino}
+-- Migración del histórico de vacunas administradas a cada residente
+
+INSERT INTO {Destino}.dbo.Vacunas 
 (
     ResidenteId,
     TipoVacuna,
@@ -8,13 +11,16 @@ INSERT INTO AyFaResidenciaGestora.dbo.Vacunas
 )
 SELECT
     r.IdResidenteResiteVIP AS ResidenteId,
-    v.Vacuna,
+    v.Vacuna, -- Nombre de la vacuna traído de la tabla maestra
     rf.FechaHora,
     rf.Observaciones,
-    1
-FROM DatosResidencia_001_01.dbo.ResiVacunas rf
-INNER JOIN DatosResidencia_001_01.dbo.Residentes r
+    1 -- Estado activo por defecto
+FROM {Origen}.dbo.ResiVacunas rf
+INNER JOIN {Origen}.dbo.Residentes r -- Corregido: antes nombre fijo
     ON rf.IdResidente = r.IdResidente
-LEFT JOIN DatosResidencia_001_01.dbo.Vacunas v
+LEFT JOIN {Origen}.dbo.Vacunas v -- Corregido: antes nombre fijo
     ON rf.IDVacuna = v.IDVacuna
 WHERE r.IdResidenteResiteVIP IS NOT NULL;
+
+-- Reporte de filas para la interfaz web
+SELECT @@ROWCOUNT AS FilasAfectadas;
