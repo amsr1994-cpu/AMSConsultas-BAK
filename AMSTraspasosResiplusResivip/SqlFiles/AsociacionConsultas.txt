@@ -1,4 +1,4 @@
-001_Resiplus_Residentes.sql|DatosResidencia_001_01|DatosResidencia_001_02
+001_Resiplus_Residentes.sql||
 002_Resiplus_Usuarios.sql||
 003_Resiplus_Personal.sql||
 004_Resiplus_Enlace.sql||
@@ -40,6 +40,5 @@
 040_Resiplus_Escala_TestReloj.sql||
 041_Resiplus_Escala_VarNorton.sql||
 042_Resiplus_Escala_VarTinetti.sql||
-Ejemplo_Familiares.sql|DatosResidencia_001_01|AyFaResidenciaJontoya
-Ejemplo_IncidenciasFisioterapia.sql||
-Prueba_Traspaso.sql|DatosResidencia_001_01|DatosResidencia_001_02
+Ejemplo_Consulta.sql||
+SincronizarUsuarios.sql||

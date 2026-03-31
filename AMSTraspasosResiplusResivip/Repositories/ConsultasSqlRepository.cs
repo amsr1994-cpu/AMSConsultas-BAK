@@ -1,5 +1,6 @@
-﻿using AMSTraspasosResiplusResivip.Data; // Ajusta esto al nombre de tu carpeta Data
+﻿using AMSTraspasosResiplusResivip.Data;
 using Dapper;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using System.Data;
 
@@ -11,10 +12,16 @@ public class ConsultasSqlRepository : IConsultasSqlRepository {
 
     public ConsultasSqlRepository(ApplicationDbContext context) {
         _context = context;
+        // Definimos la ruta física donde se almacenan los archivos .sql
         _sqlFolderPath = Path.Combine(Directory.GetCurrentDirectory(), "SqlFiles");
 
-        if (!Directory.Exists(_sqlFolderPath)) Directory.CreateDirectory(_sqlFolderPath);
+        // Creamos la carpeta si no existe para evitar errores de IO
+        if (!Directory.Exists(_sqlFolderPath)) {
+            Directory.CreateDirectory(_sqlFolderPath);
+        }
     }
+
+    // --- GESTIÓN DE ARCHIVOS SQL EN DISCO ---
 
     public IEnumerable<string> GetSqlFileNames() {
         var files = Directory.GetFiles(_sqlFolderPath, "*.sql");
@@ -27,40 +34,59 @@ public class ConsultasSqlRepository : IConsultasSqlRepository {
         return await File.ReadAllTextAsync(filePath);
     }
 
-    public async Task<IEnumerable<dynamic>> ExecuteRawSqlAsync(string sql) {
-        // Obtenemos la conexión que configuramos en el web.config a través del DbContext
-        var connection = _context.Database.GetDbConnection();
-
-        // Si la conexión está cerrada, Dapper la abre por nosotros
-        return await connection.QueryAsync(sql);
-    }
-    // 1. POST: Guardar un nuevo archivo en el disco
     public async Task GuardarArchivoAsync(string nombre, string contenido) {
         var path = Path.Combine(_sqlFolderPath, nombre);
         await File.WriteAllTextAsync(path, contenido);
     }
 
-    // 2. PUT: Editar nombre y contenido
     public async Task EditarArchivoAsync(string nombreActual, string nuevoNombre, string contenido) {
         var pathActual = Path.Combine(_sqlFolderPath, nombreActual);
         var pathNuevo = Path.Combine(_sqlFolderPath, nuevoNombre);
 
-        // Si el usuario cambió el nombre, renombramos el archivo físicamente
+        // Si el usuario renombró el archivo, movemos el original al nuevo nombre
         if (nombreActual != nuevoNombre && File.Exists(pathActual)) {
             File.Move(pathActual, pathNuevo);
         }
 
-        // Sobrescribimos el contenido con la nueva versión
+        // Actualizamos el contenido
         await File.WriteAllTextAsync(pathNuevo, contenido);
     }
 
-    // 3. DELETE: Eliminar el archivo
     public bool EliminarArchivo(string nombre) {
         var path = Path.Combine(_sqlFolderPath, nombre);
         if (File.Exists(path)) {
             File.Delete(path);
-            return true; // Borrado con éxito
+            return true;
         }
-        return false; // El archivo no existía
+        return false;
+    }
+
+    // --- EJECUCIÓN DE SQL DINÁMICO CON DAPPER ---
+
+    /// <summary>
+    /// Crea una conexión dinámica a SQL Server basada en los parámetros recibidos.
+    /// </summary>
+    public async Task<IEnumerable<dynamic>> ExecuteRawSqlAsync(string sql, string dbName, string ruta, int timeout) {
+
+        // 1. Configuramos el constructor de la cadena de conexión
+        var builder = new SqlConnectionStringBuilder {
+            DataSource = ruta,             // El servidor IP o Nombre (ej: PROTOMK2)
+            InitialCatalog = dbName,       // La base de datos de contexto
+            UserID = "sa",                 // Credenciales fijas (puedes moverlas a appsettings si quieres)
+            Password = "Amsystem_12345",
+            ConnectTimeout = timeout,      // Tiempo de espera para establecer la conexión
+            TrustServerCertificate = true  // Necesario para conexiones locales sin SSL configurado
+        };
+
+        // 2. Usamos Dapper sobre la conexión dinámica
+        using (var connection = new SqlConnection(builder.ConnectionString)) {
+            // Abrimos la conexión de forma asíncrona
+            await connection.OpenAsync();
+
+            // 3. Ejecutamos la consulta
+            // IMPORTANTE: 'commandTimeout' le dice a SQL cuánto tiempo esperar la ejecución del script
+            // antes de abortar. Esto es vital para traspasos pesados.
+            return await connection.QueryAsync(sql, commandTimeout: timeout);
+        }
     }
 }
