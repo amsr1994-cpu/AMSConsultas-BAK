@@ -35,4 +35,8 @@ public interface IConsultasSqlService {
     Task ActualizarArchivoAsync(string actual, string nuevo, string contenido);
     Task<List<string>> ObtenerTablasAsync(string dbName, string ruta);
     Task<List<Dictionary<string, object>>> ObtenerDatosTablaAsync(string dbName, string tableName, string ruta);
+
+    // Gestión de configuración para tablas con objetos serializados (Fotos/Docs)
+    Task<List<string>> LeerConfigTablasBinariasAsync();
+    Task GuardarConfigTablasBinariasAsync(List<string> lineas);
 }

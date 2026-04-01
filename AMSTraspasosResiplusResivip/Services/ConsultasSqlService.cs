@@ -15,7 +15,7 @@ public class ConsultasSqlService : IConsultasSqlService {
 
     public ConsultasSqlService(IConsultasSqlRepository repository) {
         _repository = repository;
-        // Carpeta donde se guardan físicamente los scripts .sql
+        // Definimos la carpeta local donde se guardan los archivos .sql y de configuración
         _rutaScripts = Path.Combine(Directory.GetCurrentDirectory(), "SqlFiles");
 
         if (!Directory.Exists(_rutaScripts)) {
@@ -42,7 +42,7 @@ public class ConsultasSqlService : IConsultasSqlService {
     // ==========================================
 
     /// <summary>
-    /// Lee el archivo de texto donde se guardan las relaciones Script|Origen|Destino.
+    /// Lee el archivo de texto donde se guardan las relaciones Script|Origen|Destino para traspasos.
     /// </summary>
     public async Task<List<string>> LeerAsociacionesAsync() {
         string rutaAsoc = Path.Combine(_rutaScripts, "AsociacionConsultas.txt");
@@ -60,6 +60,29 @@ public class ConsultasSqlService : IConsultasSqlService {
     }
 
     // ==========================================
+    // --- CONFIGURACIÓN TABLAS BINARIAS ---
+    // ==========================================
+
+    /// <summary>
+    /// Lee la configuración de tablas que contienen objetos serializados (Fotos/Docs).
+    /// </summary>
+    public async Task<List<string>> LeerConfigTablasBinariasAsync() {
+        string rutaConfig = Path.Combine(_rutaScripts, "ConfigTablasBinarias.txt");
+        if (!File.Exists(rutaConfig)) return new List<string>();
+
+        var lineas = await File.ReadAllLinesAsync(rutaConfig);
+        return lineas.ToList();
+    }
+
+    /// <summary>
+    /// Guarda la lista de tablas binarias configurada en la vista de parámetros.
+    /// </summary>
+    public async Task GuardarConfigTablasBinariasAsync(List<string> lineas) {
+        string rutaConfig = Path.Combine(_rutaScripts, "ConfigTablasBinarias.txt");
+        await File.WriteAllLinesAsync(rutaConfig, lineas);
+    }
+
+    // ==========================================
     // --- MOTOR DE EJECUCIÓN DINÁMICA ---
     // ==========================================
 
@@ -71,7 +94,6 @@ public class ConsultasSqlService : IConsultasSqlService {
             string? sql = await ObtenerContenidoConsultaAsync(nombreScript);
             if (string.IsNullOrEmpty(sql)) throw new Exception("Script no encontrado.");
 
-            // Inyección de bases de datos dinámicas en el script
             sql = sql.Replace("{Origen}", dbOrigen).Replace("{Destino}", dbDestino);
 
             var datos = await _repository.ExecuteRawSqlAsync(sql, dbDestino, ruta, timeout);
@@ -92,7 +114,7 @@ public class ConsultasSqlService : IConsultasSqlService {
     }
 
     /// <summary>
-    /// Ejecutor genérico de SQL: Abre una conexión limpia y devuelve una lista de diccionarios (Columnas/Valores).
+    /// Ejecutor genérico de SQL: Abre una conexión limpia y devuelve una lista de diccionarios.
     /// </summary>
     public async Task<List<Dictionary<string, object>>> EjecutarConsultaRawAsync(string sql, string dbName, string ruta, int timeout) {
         var resultados = new List<Dictionary<string, object>>();
@@ -128,9 +150,6 @@ public class ConsultasSqlService : IConsultasSqlService {
     // --- VISTA DATOS (EXPLORADOR) ---
     // ==========================================
 
-    /// <summary>
-    /// Obtiene las bases de datos de usuario del servidor indicado.
-    /// </summary>
     public async Task<List<string>> ObtenerTodasLasBasesDeDatosAsync(string ruta) {
         var listaDbs = new List<string>();
         var builder = new SqlConnectionStringBuilder {
@@ -154,37 +173,29 @@ public class ConsultasSqlService : IConsultasSqlService {
         return listaDbs;
     }
 
-    /// <summary>
-    /// Lista todas las tablas físicas de una base de datos específica.
-    /// </summary>
     public async Task<List<string>> ObtenerTablasAsync(string dbName, string ruta) {
         string sql = "SELECT name FROM sys.tables ORDER BY name";
         var tablasRaw = await EjecutarConsultaRawAsync(sql, dbName, ruta, 30);
         return tablasRaw.Select(t => t.Values.First().ToString()).ToList()!;
     }
 
-    /// <summary>
-    /// Método añadido para cumplir la interfaz: obtiene todas las filas de una tabla.
-    /// </summary>
     public async Task<List<Dictionary<string, object>>> ObtenerDatosTablaAsync(string dbName, string tableName, string ruta) {
-        string sql = $"SELECT * FROM [{tableName}]";
+        string sql = $"SELECT TOP 100 * FROM [{tableName}]";
         return await EjecutarConsultaRawAsync(sql, dbName, ruta, 30);
     }
 
     /// <summary>
-    /// MÉTODO CRÍTICO: Obtiene datos de forma paginada y filtrada para eficiencia total.
+    /// Obtiene datos de forma paginada y con filtros múltiples por columna.
     /// </summary>
     public async Task<PagedResult> ObtenerDatosTablaPaginadosAsync(string dbName, string tableName, string ruta, int page, int pageSize, Dictionary<string, string> columnFilters) {
         var result = new PagedResult();
         int skip = (page - 1) * pageSize;
 
-        // 1. CONSTRUIR CLÁUSULA WHERE DINÁMICA
+        // 1. CONSTRUIR CLÁUSULA WHERE DINÁMICA SEGÚN LOS FILTROS DE COLUMNA
         List<string> condiciones = new List<string>();
-
         if (columnFilters != null && columnFilters.Any()) {
             foreach (var filter in columnFilters) {
                 if (!string.IsNullOrEmpty(filter.Value)) {
-                    // Buscamos coincidencia parcial en cada columna especificada
                     condiciones.Add($"[{filter.Key}] LIKE '%{filter.Value}%'");
                 }
             }
@@ -192,12 +203,12 @@ public class ConsultasSqlService : IConsultasSqlService {
 
         string whereClause = condiciones.Any() ? " WHERE " + string.Join(" AND ", condiciones) : "";
 
-        // 2. TOTAL REGISTROS (con filtros)
+        // 2. TOTAL REGISTROS (con filtros aplicados)
         string countSql = $"SELECT COUNT(*) FROM [{tableName}] {whereClause}";
         var totalRes = await EjecutarConsultaRawAsync(countSql, dbName, ruta, 30);
         result.TotalItems = Convert.ToInt32(totalRes[0].Values.First());
 
-        // 3. DATOS PAGINADOS
+        // 3. OBTENER SEGMENTO DE DATOS (Paginación nativa SQL Server)
         string dataSql = $@"
         SELECT * FROM [{tableName}] {whereClause}
         ORDER BY (SELECT NULL) 

@@ -165,6 +165,27 @@ public class ConsultasSqlController : ControllerBase {
             return StatusCode(500, $"Error al guardar asociaciones: {ex.Message}");
         }
     }
+
+    [HttpGet("config-tablas-binarias")]
+    public async Task<IActionResult> GetConfigBinarios() {
+        try {
+            var datos = await _service.LeerConfigTablasBinariasAsync();
+            return Ok(datos);
+        } catch (Exception ex) {
+            return StatusCode(500, $"Error al leer config binaria: {ex.Message}");
+        }
+    }
+
+    [HttpPost("config-tablas-binarias")]
+    public async Task<IActionResult> SaveConfigBinarios([FromBody] List<string> datos) {
+        try {
+            if (datos == null) return BadRequest("Lista no válida.");
+            await _service.GuardarConfigTablasBinariasAsync(datos);
+            return Ok(new { mensaje = "Configuración binaria guardada." });
+        } catch (Exception ex) {
+            return StatusCode(500, $"Error al guardar config binaria: {ex.Message}");
+        }
+    }
 }
 
 // --- DTOs (Data Transfer Objects) ---
