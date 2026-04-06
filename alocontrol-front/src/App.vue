@@ -1,183 +1,169 @@
 <template>
-  <div class="app-container" :class="{ 'dark-theme': isDarkMode }">
+  <div :class="['app-container', isDarkMode ? 'dark-theme' : 'light-theme']">
+    
     <header class="top-header">
-        <div class="header-left">
- <img src="./assets/logo_amsystem.png" alt="Logo AM System" class="main-logo" />
-</div>
-      
+      <div class="header-left">
+        <img src="./assets/logo_amsystem.png" alt="Logo" class="main-logo" />
+      </div>
       <div class="header-center">
         <h1>{{ isDarkMode ? 'Estadísticas Empresas' : 'Estadísticas BD' }}</h1>
       </div>
-      
       <div class="header-right">
-        <button @click="toggleDarkMode" class="theme-btn">
-          {{ isDarkMode ? '☀️' : '🌙' }}
+        <button @click="isDarkMode = !isDarkMode" class="theme-btn">
+          {{ isDarkMode ? '☀️ Claro' : '🌙 Oscuro' }}
         </button>
-        <span class="user-icon">👤</span>
-        <span class="logout-icon">↪️</span>
       </div>
     </header>
 
     <div class="main-layout">
-      <aside class="sidebar" :class="{ 'sidebar-collapsed': isCollapsed }">
-        <button @click="toggleSidebar" class="toggle-btn">≡</button>
-        <nav class="sidebar-nav">
+      <aside :class="['sidebar', isCollapsed ? 'collapsed' : 'expanded']">
+        <button @click="isCollapsed = !isCollapsed" class="toggle-btn">
+          {{ isCollapsed ? '▶' : '◀' }}
+        </button>
+        <nav class="nav-links">
           <div class="nav-item active">
-            <span class="icon-box">🗄️</span>
-            <span v-if="!isCollapsed" class="nav-text">KPIs SQL</span>
-          </div>
-          <div class="nav-item">
-            <span class="icon-box">📈</span>
-            <span v-if="!isCollapsed" class="nav-text">Tendencias</span>
+            <span class="icon">📊</span>
+            <span v-if="!isCollapsed">Dashboard</span>
           </div>
         </nav>
       </aside>
 
       <main class="main-content">
-        <div class="workspace-grid">
-          <div class="graph-card principal">
-             <span class="card-label">📊 Gráfico Grande</span>
+       <div class="workspace-grid dynamic-layout">
+  <div v-for="([key, value], index) in Object.entries(recursos || {})" 
+       :key="key" 
+       class="graph-card">
+    
+    <h2 class="card-label">{{ formatLabel(key) }}</h2>
+    
+    <div class="big-number" :style="{ color: getDynamicColor(key, value) }">
+      {{ value }}{{ getUnit(key) }}
+    </div>
+  </div>
+  
+  <div v-if="!recursos" class="loading">Conectando con SQL Server...</div>
+</div>
+
+        <section class="table-section">
+          <h2>Top Consultas más Lentas</h2>
+          <div class="table-container">
+            <table v-if="consultas && consultas.length > 0">
+              <thead>
+                <tr>
+                  <th>Query</th>
+                  <th>Ejecuciones</th>
+                  <th>Tiempo (s)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(q, index) in consultas" :key="index">
+                  <td class="sql-text">
+                    <code>{{ q.query_text ? (q.query_text.length > 50 ? q.query_text.substring(0, 50) + '...' : q.query_text) : 'Sin datos' }}</code>
+                  </td>
+                  <td>{{ q.execution_count }}</td>
+                  <td>{{ q.total_elapsed_time ? (q.total_elapsed_time / 1000000).toFixed(2) : '0.00' }}</td>
+                </tr>
+              </tbody>
+            </table>
+            <div v-else class="loading">Esperando respuesta de SQL Server...</div>
           </div>
-          <div class="side-graphs">
-            <div class="graph-card small">
-              <span class="card-label">🍩 Donut</span>
-            </div>
-            <div class="graph-card small">
-              <span class="card-label">📈 Líneas</span>
-            </div>
-          </div>
-        </div>
+        </section>
       </main>
     </div>
   </div>
 </template>
 
-<script setup>
-import { ref } from 'vue';
-const isCollapsed = ref(false);
-const isDarkMode = ref(false);
+<script setup lang="ts">
+import { ref, onMounted } from 'vue';
+import type { UsoRecursosServidor, ConsultaLenta } from './interfaces/Kpis';
+// CORRECCIÓN: Sin espacios en la ruta
+import { kpiService } from './services/KpiService'; 
 
-const toggleSidebar = () => isCollapsed.value = !isCollapsed.value;
-const toggleDarkMode = () => isDarkMode.value = !isDarkMode.value;
+const isDarkMode = ref(false);
+const isCollapsed = ref(false);
+const recursos = ref<UsoRecursosServidor | null>(null);
+const consultas = ref<ConsultaLenta[]>([]);
+
+// --- FUNCIONES DINÁMICAS QUE ARREGLAN LOS ERRORES ---
+
+// 1. Formatea los nombres de la DTO (ej: usoDeCpu -> Uso De Cpu)
+const formatLabel = (key: string) => {
+  return key
+    .replace(/([A-Z])/g, ' $1') 
+    .replace(/^./, str => str.toUpperCase());
+};
+
+// 2. Determina la unidad según el nombre del campo
+const getUnit = (key: string) => {
+  const k = key.toLowerCase();
+  if (k.includes('cpu')) return '%';
+  if (k.includes('memoria')) return ' MB';
+  if (k.includes('expectancy')) return ' seg';
+  return '';
+};
+
+// 3. Color dinámico para resaltar el rendimiento
+const getDynamicColor = (key: string, val: number) => {
+  if (key.toLowerCase().includes('cpu')) {
+    if (val > 80) return '#ff4d4d'; // Rojo
+    if (val > 50) return '#ffa500'; // Naranja
+    return '#2ecc71'; // Verde
+  }
+  return '#1c2143'; // Color corporativo por defecto
+};
+
+onMounted(async () => {
+    try {
+        const [resRec, resCons] = await Promise.all([
+            kpiService.getUsoRecursos(),
+            kpiService.getConsultasLentas()
+        ]);
+        recursos.value = resRec;
+        consultas.value = resCons;
+    } catch (e) {
+        console.error("Error al conectar con el servidor:", e);
+    }
+});
 </script>
 
 <style scoped>
-/* 🎨 APLICACIÓN DE TUS COLORES EXACTOS */
-.app-container {
-  /* Modo Claro */
-  --bg-fondo: #f5fbf9;
-  --escuadra: #348ddb;
-  --iconos: #5dcad1;
-  --tarjetas: #a6b6f8;
-  --texto-base: #1c2143;
-  
-  display: flex;
-  flex-direction: column;
-  height: 100vh;
-  width: 100vw;
-  background-color: var(--bg-fondo);
-  color: var(--texto-base);
-  font-family: 'Georgia', serif;
-  transition: all 0.3s ease;
-}
+/* ESTILOS SEGÚN TUS MOCKUPS */
+.app-container { display: flex; flex-direction: column; height: 100vh; overflow: hidden; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
 
-.dark-theme {
-  /* Modo Oscuro */
-  --bg-fondo: #1c2143;
-  --escuadra: #2f5972;
-  --iconos: #5dcad1;
-  --tarjetas: #a6b6f8;
-  --texto-base: #ffffff;
-}
+/* COLORES MODO CLARO */
+.light-theme { background-color: #f5fbf9; color: #1c2143; }
+.light-theme .top-header, .light-theme .sidebar { background-color: #348ddb; }
 
-/* --- HEADER --- */
-.top-header {
-  height: 70px;
-  background-color: var(--escuadra);
-  color: white;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 20px;
-  z-index: 10;
-}
+/* COLORES MODO OSCURO */
+.dark-theme { background-color: #1c2143; color: #ffffff; }
+.dark-theme .top-header, .dark-theme .sidebar { background-color: #2f5972; }
 
-.header-left { width: 150px; }
-.main-logo {
-  height: 50px;           /* Tamaño ideal para tu cabecera */
-  width: 50px;            /* Lo hacemos cuadrado */
-  background-color: white; /* El fondo blanco circular de tu diseño */
-  border-radius: 50%;      /* Recorte circular perfecto */
-  padding: 5px;            /* Para que el logo no toque los bordes del círculo */
-  object-fit: contain;     /* Para que no se deforme la imagen */
-}
+.top-header { height: 65px; display: flex; align-items: center; justify-content: space-between; padding: 0 25px; color: white; }
+.main-logo { height: 45px; background: white; border-radius: 50%; padding: 5px; }
 
-.header-center h1 { font-size: 2rem; margin: 0; font-weight: normal; }
-
-.header-right {
-  display: flex;
-  align-items: center;
-  gap: 15px;
-  font-size: 1.4rem;
-  width: 150px;
-  justify-content: flex-end;
-}
-
-.theme-btn { background: none; border: none; cursor: pointer; font-size: 1.4rem; }
-
-/* --- SIDEBAR --- */
 .main-layout { display: flex; flex: 1; overflow: hidden; }
+.sidebar { transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1); color: white; display: flex; flex-direction: column; }
+.expanded { width: 230px; }
+.collapsed { width: 70px; }
 
-.sidebar {
-  width: 200px;
-  background-color: var(--escuadra);
-  transition: width 0.3s ease;
-  display: flex;
-  flex-direction: column;
-}
+.toggle-btn { background: rgba(0,0,0,0.15); border: none; color: white; padding: 20px; cursor: pointer; text-align: center; }
+.nav-item { padding: 15px 25px; display: flex; gap: 15px; align-items: center; }
+.nav-item.active { border-left: 5px solid #5dcad1; background: rgba(255,255,255,0.15); }
+.icon { color: #5dcad1; font-size: 1.2rem; }
 
-.sidebar.sidebar-collapsed { width: 60px; }
+.main-content { flex: 1; padding: 30px; overflow-y: auto; }
+.workspace-grid { display: flex; gap: 25px; margin-bottom: 25px; }
+.graph-card { background-color: #a6b6f8; padding: 30px; border-radius: 20px; color: #1c2143; flex: 1; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+.principal { flex: 2; }
+.big-number { font-size: 4.5rem; font-weight: bold; }
 
-.toggle-btn {
-  background: var(--iconos);
-  border: none;
-  color: white;
-  margin: 10px;
-  padding: 5px;
-  cursor: pointer;
-  border-radius: 4px;
-  font-size: 1.2rem;
-}
+.table-section { background: white; padding: 25px; border-radius: 20px; color: #333; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+.dark-theme .table-section { background: rgba(255,255,255,0.1); color: white; }
+table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+th { text-align: left; padding: 15px; border-bottom: 3px solid #348ddb; font-weight: bold; }
+td { padding: 15px; border-bottom: 1px solid #eee; }
+.sql-text code { color: #d63384; font-size: 0.9rem; background: #f8f9fa; padding: 4px 8px; border-radius: 5px; }
 
-.nav-item {
-  display: flex;
-  align-items: center;
-  padding: 15px 20px;
-  gap: 15px;
-  color: white;
-  cursor: pointer;
-}
-
-.nav-item .icon-box { color: var(--iconos); font-size: 1.3rem; }
-.nav-item.active { background: rgba(255, 255, 255, 0.15); }
-
-/* --- CONTENIDO --- */
-.main-content { flex: 1; padding: 30px; }
-
-.workspace-grid { display: flex; gap: 30px; height: 100%; }
-
-.graph-card {
-  background-color: var(--tarjetas);
-  border-radius: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 4px 10px rgba(0,0,0,0.1);
-}
-
-.graph-card.principal { flex: 2; }
-.side-graphs { flex: 1; display: flex; flex-direction: column; gap: 30px; }
-.graph-card.small { flex: 1; }
-
-.card-label { color: var(--texto-base); font-weight: bold; }
+.theme-btn { background: white; border: none; padding: 10px 20px; border-radius: 25px; cursor: pointer; color: #348ddb; font-weight: bold; transition: transform 0.2s; }
+.theme-btn:active { transform: scale(0.95); }
 </style>

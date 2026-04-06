@@ -1,4 +1,5 @@
-﻿using ALOControlEstadistica.Services;
+﻿using ALOControlEstadistica.DTOs;
+using ALOControlEstadistica.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ALOControlEstadistica.Controllers {
@@ -28,6 +29,24 @@ namespace ALOControlEstadistica.Controllers {
             } catch (Exception ex) {
                 return BadRequest(new { error = ex.Message });
             }
+        }
+        [HttpGet("seguridad")]
+        public async Task<ActionResult<SeguridadDto>> GetSeguridad() {
+            // Mañana conectaremos esto al Repositorio real
+            return Ok(new SeguridadDto {
+                IntentosLoginFallidos = 5,
+                UsuariosBloqueados = 1,
+                AccesosSospechosos = 0
+            });
+        }
+
+        [HttpGet("mantenimiento")]
+        public async Task<ActionResult<MantenimientoDto>> GetMantenimiento() {
+            return Ok(new MantenimientoDto {
+                FragmentacionIndicesPorcentaje = 12.5,
+                UltimaCopiaSeguridad = DateTime.Now.AddHours(-2),
+                EspacioLibreBaseDatosMB = 1024
+            });
         }
     }
 }

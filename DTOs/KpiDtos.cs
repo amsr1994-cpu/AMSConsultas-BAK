@@ -1,49 +1,22 @@
 ﻿namespace ALOControlEstadistica.DTOs {
-    public class RendimientoConsultasDto {
-        public string Consulta { get; set; }
-        public long CpuPorConsulta { get; set; }
-        public long TiempoPromedioEjecucion { get; set; }
-    }
-
+    // 1. La de recursos que ya usábamos
     public class UsoRecursosServidorDto {
-        public int UsoDeCpuDelServidor { get; set; }
-        public long PageLifeExpectancy { get; set; }
-        public long UsoDeMemoriaMB { get; set; }
+        public double UsoCpuDelServidor { get; set; }
+        public double MemoriaEnUsoMB { get; set; }
+        public double PageLifeExpectancy { get; set; }
     }
 
-    public class RendimientoDiscoIoDto {
-        public string BaseDeDatos { get; set; }
-        public int LatenciaDeLecturaMs { get; set; }
-        public int LatenciaDeEscrituraMs { get; set; }
-    }
-
+    // 2. La de seguridad (NUEVA)
     public class SeguridadDto {
-        public DateTime EventTime { get; set; }
-        public string DescripcionDelEvento { get; set; }
-        public string UsoDeCuentasPrivilegiadas { get; set; }
+        public int IntentosLoginFallidos { get; set; }
+        public int UsuariosBloqueados { get; set; }
+        public int AccesosSospechosos { get; set; }
     }
 
-    public class ConcurrenciaBloqueosDto {
-        public int LongestBlockingSession { get; set; }
-        public long TiempoPromedioDeEspera { get; set; }
-        public int NumeroDeConexionesActivas { get; set; }
-    }
-
-    public class MantenimientoSaludDto {
-        public string Tabla { get; set; }
-        public string Indice { get; set; }
-        public decimal FragmentacionDeIndices { get; set; }
-    }
-
-    public class QueryStoreDto {
-        public int QueryId { get; set; }
-        public string QuerySqlText { get; set; }
-        public long TopConsultasPorFrecuencia { get; set; }
-    }
-
-    public class DisponibilidadDto {
-        public string NombreGrupoDisponibilidad { get; set; }
-        public string EstadoDeReplicaAlwaysOn { get; set; }
-        public string EstadoSincronizacion { get; set; }
+    // 3. La de mantenimiento (NUEVA)
+    public class MantenimientoDto {
+        public double FragmentacionIndicesPorcentaje { get; set; }
+        public DateTime UltimaCopiaSeguridad { get; set; }
+        public int EspacioLibreBaseDatosMB { get; set; }
     }
 }

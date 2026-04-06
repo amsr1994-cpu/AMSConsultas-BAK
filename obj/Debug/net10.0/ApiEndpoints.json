@@ -19,5 +19,45 @@
       }
     ],
     "ReturnTypes": []
+  },
+  {
+    "ContainingType": "ALOControlEstadistica.Controllers.KpiController",
+    "Method": "GetMantenimiento",
+    "RelativePath": "api/Kpi/mantenimiento",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": [
+      {
+        "Type": "ALOControlEstadistica.DTOs.MantenimientoDto",
+        "MediaTypes": [
+          "text/plain",
+          "application/json",
+          "text/json"
+        ],
+        "StatusCode": 200
+      }
+    ]
+  },
+  {
+    "ContainingType": "ALOControlEstadistica.Controllers.KpiController",
+    "Method": "GetSeguridad",
+    "RelativePath": "api/Kpi/seguridad",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": [
+      {
+        "Type": "ALOControlEstadistica.DTOs.SeguridadDto",
+        "MediaTypes": [
+          "text/plain",
+          "application/json",
+          "text/json"
+        ],
+        "StatusCode": 200
+      }
+    ]
   }
 ]

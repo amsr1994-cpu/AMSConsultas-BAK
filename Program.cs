@@ -18,6 +18,14 @@ builder.Services.AddOpenApi();
 // Registramos la interfaz vinculada a su implementación
 builder.Services.AddScoped<IKpiService, LecturaService>();
 
+builder.Services.AddCors(options => {
+    options.AddPolicy("AllowVue", policy => {
+        policy.AllowAnyOrigin()
+              .AllowAnyHeader()
+              .AllowAnyMethod();
+    });
+});
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -27,8 +35,17 @@ if (app.Environment.IsDevelopment()) {
 
 app.UseHttpsRedirection();
 
+app.UseCors("AllowVue");
+
 app.UseAuthorization();
 
 app.MapControllers();
+
+app.UseCors(options => {
+    options.AllowAnyOrigin();
+    options.AllowAnyMethod();
+    options.AllowAnyHeader();
+    app.UseCors(policy => policy.AllowAnyHeader().AllowAnyMethod().AllowAnyOrigin());
+});
 
 app.Run();
