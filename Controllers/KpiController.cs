@@ -1,52 +1,54 @@
-﻿using ALOControlEstadistica.DTOs;
-using ALOControlEstadistica.Services;
+﻿using ALOControlEstadistica.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ALOControlEstadistica.Controllers {
     [Route("api/[controller]")]
     [ApiController]
     public class KpiController : ControllerBase {
-        // 1. Ya no necesitamos _configuration ni _queriesPath aquí, 
-        //    eso ya lo hace el Servicio. Solo necesitamos la Interfaz.
         private readonly IKpiService _kpiService;
 
         public KpiController(IKpiService kpiService) {
             _kpiService = kpiService;
         }
 
-        // Nueva ruta que acepta Carpeta y, opcionalmente, Archivo
-        [HttpGet("{nombreKpi}/{archivoKpi?}")]
-        public async Task<IActionResult> GetDynamicKpi(string nombreKpi, string? archivoKpi = null) {
-            try {
-                // Pasamos ambos parámetros al servicio
-                var datos = await _kpiService.ObtenerDatosKpiAsync(nombreKpi, archivoKpi);
+        // 1. Uso de Recursos
+        [HttpGet("UsoDeRecursosDelServidor")]
+        public async Task<IActionResult> GetRecursos()
+            => Ok(await _kpiService.ObtenerDatosKpiAsync("UsoRecursos"));
 
-                return Ok(new {
-                    Categoria = nombreKpi,
-                    KpiEspecifico = archivoKpi ?? "Todos",
-                    Datos = datos
-                });
-            } catch (Exception ex) {
-                return BadRequest(new { error = ex.Message });
-            }
-        }
-        [HttpGet("seguridad")]
-        public async Task<ActionResult<SeguridadDto>> GetSeguridad() {
-            // Mañana conectaremos esto al Repositorio real
-            return Ok(new SeguridadDto {
-                IntentosLoginFallidos = 5,
-                UsuariosBloqueados = 1,
-                AccesosSospechosos = 0
-            });
-        }
+        // 2. Seguridad
+        [HttpGet("Seguridad")]
+        public async Task<IActionResult> GetSeguridad()
+            => Ok(await _kpiService.ObtenerDatosKpiAsync("Seguridad"));
 
-        [HttpGet("mantenimiento")]
-        public async Task<ActionResult<MantenimientoDto>> GetMantenimiento() {
-            return Ok(new MantenimientoDto {
-                FragmentacionIndicesPorcentaje = 12.5,
-                UltimaCopiaSeguridad = DateTime.Now.AddHours(-2),
-                EspacioLibreBaseDatosMB = 1024
-            });
-        }
+        // 3. Mantenimiento y Salud
+        [HttpGet("MantenimientoYSaludDeLaBaseDeDatos")]
+        public async Task<IActionResult> GetMantenimiento()
+            => Ok(await _kpiService.ObtenerDatosKpiAsync("MantenimientoSalud"));
+
+        // 4. Concurrencia y Bloqueos
+        [HttpGet("ConcurrenciaYBloqueos")]
+        public async Task<IActionResult> GetConcurrencia()
+            => Ok(await _kpiService.ObtenerDatosKpiAsync("ConcurrenciaBloqueos"));
+
+        // 5. Disponibilidad
+        [HttpGet("Disponibilidad")]
+        public async Task<IActionResult> GetDisponibilidad()
+            => Ok(await _kpiService.ObtenerDatosKpiAsync("Disponibilidad"));
+
+        // 6. Query Store
+        [HttpGet("QueryStore")]
+        public async Task<IActionResult> GetQueryStore()
+            => Ok(await _kpiService.ObtenerDatosKpiAsync("QueryStore"));
+
+        // 7. Rendimiento de Consultas
+        [HttpGet("RendimientoConsultas")]
+        public async Task<IActionResult> GetRendimientoConsultas()
+            => Ok(await _kpiService.ObtenerDatosKpiAsync("RendimientoConsultas"));
+
+        // 8. Rendimiento de Disco e IO
+        [HttpGet("RendimientoDiscoIO")]
+        public async Task<IActionResult> GetRendimientoDisco()
+            => Ok(await _kpiService.ObtenerDatosKpiAsync("RendimientoDiscoIO"));
     }
 }

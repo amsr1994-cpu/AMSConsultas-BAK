@@ -1,8 +1,12 @@
-﻿namespace ALOControlEstadistica.Services {
-    // La interfaz define "qué" hace el servicio sin decir "cómo"
+﻿using ALOControlEstadistica.DTOs;
+
+namespace ALOControlEstadistica.Services {
     public interface IKpiService {
-        // Añadimos el parámetro opcional archivoKpi
+        // El método para las consultas dinámicas que ya tenías
         Task<IEnumerable<dynamic>> ObtenerDatosKpiAsync(string nombreKpi, string? archivoKpi = null);
-        Task<int> ObtenerTotalLecturasAsync();
+
+        // Los dos nuevos métodos para las tarjetas fijas
+        Task<SeguridadDto> ObtenerSeguridadAsync();
+        Task<MantenimientoDto> ObtenerMantenimientoAsync();
     }
 }

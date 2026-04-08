@@ -1,63 +1,82 @@
 [
   {
     "ContainingType": "ALOControlEstadistica.Controllers.KpiController",
-    "Method": "GetDynamicKpi",
-    "RelativePath": "api/Kpi/{nombreKpi}/{archivoKpi}",
+    "Method": "GetConcurrencia",
+    "RelativePath": "api/Kpi/ConcurrenciaYBloqueos",
     "HttpMethod": "GET",
     "IsController": true,
     "Order": 0,
-    "Parameters": [
-      {
-        "Name": "nombreKpi",
-        "Type": "System.String",
-        "IsRequired": true
-      },
-      {
-        "Name": "archivoKpi",
-        "Type": "System.String",
-        "IsRequired": false
-      }
-    ],
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "ALOControlEstadistica.Controllers.KpiController",
+    "Method": "GetDisponibilidad",
+    "RelativePath": "api/Kpi/Disponibilidad",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
     "ReturnTypes": []
   },
   {
     "ContainingType": "ALOControlEstadistica.Controllers.KpiController",
     "Method": "GetMantenimiento",
-    "RelativePath": "api/Kpi/mantenimiento",
+    "RelativePath": "api/Kpi/MantenimientoYSaludDeLaBaseDeDatos",
     "HttpMethod": "GET",
     "IsController": true,
     "Order": 0,
     "Parameters": [],
-    "ReturnTypes": [
-      {
-        "Type": "ALOControlEstadistica.DTOs.MantenimientoDto",
-        "MediaTypes": [
-          "text/plain",
-          "application/json",
-          "text/json"
-        ],
-        "StatusCode": 200
-      }
-    ]
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "ALOControlEstadistica.Controllers.KpiController",
+    "Method": "GetQueryStore",
+    "RelativePath": "api/Kpi/QueryStore",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "ALOControlEstadistica.Controllers.KpiController",
+    "Method": "GetRendimientoConsultas",
+    "RelativePath": "api/Kpi/RendimientoConsultas",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "ALOControlEstadistica.Controllers.KpiController",
+    "Method": "GetRendimientoDisco",
+    "RelativePath": "api/Kpi/RendimientoDiscoIO",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
   },
   {
     "ContainingType": "ALOControlEstadistica.Controllers.KpiController",
     "Method": "GetSeguridad",
-    "RelativePath": "api/Kpi/seguridad",
+    "RelativePath": "api/Kpi/Seguridad",
     "HttpMethod": "GET",
     "IsController": true,
     "Order": 0,
     "Parameters": [],
-    "ReturnTypes": [
-      {
-        "Type": "ALOControlEstadistica.DTOs.SeguridadDto",
-        "MediaTypes": [
-          "text/plain",
-          "application/json",
-          "text/json"
-        ],
-        "StatusCode": 200
-      }
-    ]
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "ALOControlEstadistica.Controllers.KpiController",
+    "Method": "GetRecursos",
+    "RelativePath": "api/Kpi/UsoDeRecursosDelServidor",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
   }
 ]

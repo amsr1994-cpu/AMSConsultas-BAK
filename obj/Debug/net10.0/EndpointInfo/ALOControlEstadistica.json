@@ -6,35 +6,14 @@
   },
   "servers": [
     {
-      "url": "https://localhost:7135"
-    },
-    {
-      "url": "http://localhost:5251"
+      "url": "http://localhost:5080"
     }
   ],
   "paths": {
-    "/api/Kpi/{nombreKpi}/{archivoKpi}": {
+    "/api/Kpi/UsoDeRecursosDelServidor": {
       "get": {
         "tags": [
           "Kpi"
-        ],
-        "parameters": [
-          {
-            "name": "nombreKpi",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "archivoKpi",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
         ],
         "responses": {
           "200": {
@@ -43,118 +22,86 @@
         }
       }
     },
-    "/api/Kpi/seguridad": {
+    "/api/Kpi/Seguridad": {
       "get": {
         "tags": [
           "Kpi"
         ],
         "responses": {
           "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/SeguridadDto"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SeguridadDto"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SeguridadDto"
-                }
-              }
-            }
+            "description": "OK"
           }
         }
       }
     },
-    "/api/Kpi/mantenimiento": {
+    "/api/Kpi/MantenimientoYSaludDeLaBaseDeDatos": {
       "get": {
         "tags": [
           "Kpi"
         ],
         "responses": {
           "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/MantenimientoDto"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MantenimientoDto"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MantenimientoDto"
-                }
-              }
-            }
+            "description": "OK"
           }
         }
       }
-    }
-  },
-  "components": {
-    "schemas": {
-      "MantenimientoDto": {
-        "type": "object",
-        "properties": {
-          "fragmentacionIndicesPorcentaje": {
-            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
-            "type": [
-              "number",
-              "string"
-            ],
-            "format": "double"
-          },
-          "ultimaCopiaSeguridad": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "espacioLibreBaseDatosMB": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
+    },
+    "/api/Kpi/ConcurrenciaYBloqueos": {
+      "get": {
+        "tags": [
+          "Kpi"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
           }
         }
-      },
-      "SeguridadDto": {
-        "type": "object",
-        "properties": {
-          "intentosLoginFallidos": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "usuariosBloqueados": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "accesosSospechosos": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
+      }
+    },
+    "/api/Kpi/Disponibilidad": {
+      "get": {
+        "tags": [
+          "Kpi"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/Kpi/QueryStore": {
+      "get": {
+        "tags": [
+          "Kpi"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/Kpi/RendimientoConsultas": {
+      "get": {
+        "tags": [
+          "Kpi"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/Kpi/RendimientoDiscoIO": {
+      "get": {
+        "tags": [
+          "Kpi"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
           }
         }
       }

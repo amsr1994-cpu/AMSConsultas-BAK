@@ -1,6 +1,6 @@
 import type { UsoRecursosServidor, ConsultaLenta } from '../interfaces/Kpis';
 
-const API_URL = 'https://localhost:7135/api/Kpi';
+const API_URL = 'http://localhost:5080/api/Kpi';
 
 export const kpiService = {
     async getUsoRecursos(): Promise<UsoRecursosServidor> {

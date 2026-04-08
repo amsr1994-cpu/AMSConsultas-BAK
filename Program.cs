@@ -32,8 +32,11 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment()) {
     app.MapOpenApi();
 }
+if (!app.Environment.IsDevelopment()) 
+{ 
+    app.UseHttpsRedirection(); 
+}
 
-app.UseHttpsRedirection();
 
 app.UseCors("AllowVue");
 
