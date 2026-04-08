@@ -14,5 +14,12 @@ public class TraspasoRequest {
     public string Ruta { get; set; } = string.Empty;
 
     // Tiempo de espera en segundos para la conexión
-    public int Timeout { get; set; } = 30; // Valor por defecto de 30 segundos
+    public int Timeout { get; set; } = 30; // Valor por defecto de 30 segundos              
+    public string DbOrigen { get; set; }           // B.D. Binaria ResiPlus
+    public string DbPrincipalOrigen { get; set; }  // B.D. Principal ResiPlus
+    public string TablaOrigen { get; set; }        // Ej: 'fotos' o 'Documentos'
+    public string DbVipPrincipal { get; set; }     // B.D. Principal ResiteVIP
+    public string DbVipDocumentos { get; set; }    // B.D. Destino Documentos
+    public string ColumnaId { get; set; }          // Ej: "IdFoto" o "IdDocumento"
+    public string ColumnaArchivo { get; set; }     // Ej: "CodigoFoto" o "Fichero"
 }

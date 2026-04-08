@@ -5,38 +5,33 @@ using System.Threading.Tasks;
 namespace AMSTraspasosResiplusResivip.Services;
 
 public interface IConsultasSqlService {
-    // Gestión de archivos
+    // --- GESTIÓN DE ARCHIVOS SQL ---
     IEnumerable<string> ObtenerNombresDeConsultas();
     Task<string?> ObtenerContenidoConsultaAsync(string nombreArchivo);
     Task GuardarArchivoAsync(string nombre, string contenido);
     void EliminarArchivo(string nombre);
-
-    // Asociaciones
     Task<List<string>> LeerAsociacionesAsync();
     Task GuardarAsociacionesAsync(List<string> asociaciones);
 
-    // --- MÉTODOS CRÍTICOS (Deben tener estos parámetros exactos) ---
+    // --- CONFIGURACIÓN DE BINARIOS ---
+    Task<List<string>> LeerConfigTablasBinariasAsync();
+    Task GuardarConfigTablasBinariasAsync(List<string> lineas);
 
-    // 1. Ejecutar el traspaso (el que llama el controlador)
+    // --- MOTORES DE TRASPASO ---
     Task<ResultadoTraspaso> EjecutarTraspasoAsync(string nombreScript, string dbOrigen, string dbDestino, string ruta, int timeout);
 
-    // 2. Ejecutar consultas sueltas
+    // NUEVO: Firma para el traspaso de Fotos y Documentos
+    Task<ResultadoTraspaso> EjecutarTraspasoBinarioAsync(string servidor, string dbVipPrincipal, string dbVipDocumentos);
+
+    // --- CONSULTAS Y EXPLORACIÓN DE DATOS ---
     Task<List<Dictionary<string, object>>> EjecutarConsultaRawAsync(string sql, string dbName, string ruta, int timeout);
-
-    // 3. Listar bases de datos de un servidor específico
     Task<List<string>> ObtenerTodasLasBasesDeDatosAsync(string ruta);
-
-    // Método para obtener datos paginados de una tabla (usado por el controlador)
+    Task<List<string>> ObtenerTablasAsync(string dbName, string ruta);
     Task<PagedResult> ObtenerDatosTablaPaginadosAsync(string dbName, string tableName, string ruta, int page, int pageSize, Dictionary<string, string> filters);
 
-    // Métodos de compatibilidad (opcionales según tu código anterior)
+    // --- COMPATIBILIDAD ---
     Task CrearArchivoAsync(string nombre, string contenido);
     bool BorrarArchivo(string nombreArchivo);
     Task ActualizarArchivoAsync(string actual, string nuevo, string contenido);
-    Task<List<string>> ObtenerTablasAsync(string dbName, string ruta);
     Task<List<Dictionary<string, object>>> ObtenerDatosTablaAsync(string dbName, string tableName, string ruta);
-
-    // Gestión de configuración para tablas con objetos serializados (Fotos/Docs)
-    Task<List<string>> LeerConfigTablasBinariasAsync();
-    Task GuardarConfigTablasBinariasAsync(List<string> lineas);
 }

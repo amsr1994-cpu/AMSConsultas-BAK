@@ -1,6 +1,7 @@
 ﻿using AMSTraspasosResiplusResivip.Models;
 using AMSTraspasosResiplusResivip.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.SqlClient;
 
 namespace AMSTraspasosResiplusResivip.Controllers;
 
@@ -186,6 +187,152 @@ public class ConsultasSqlController : ControllerBase {
             return StatusCode(500, $"Error al guardar config binaria: {ex.Message}");
         }
     }
+
+    [HttpPost("ejecutar-traspaso-binario")]
+    public async Task<IActionResult> TraspasarPDF([FromBody] TraspasoRequest req) {
+        try {
+            // 1. Construcción de la cadena de conexión
+            string connectionString = $"Server={req.Ruta};Integrated Security=True;TrustServerCertificate=True;";
+
+            using (var conn = new SqlConnection(connectionString)) {
+                await conn.OpenAsync();
+
+                // 2. SCRIPT MAESTRO: Procesamiento de PDFs mediante Cursor
+                // Hemos optimizado el Cursor para que traiga el IDDocumento y así marcarlo como migrado fácilmente
+                string sqlCargaPDF = $@"
+                DECLARE @Procesados INT = 0;
+                DECLARE @IdDocGenerado INT;
+                DECLARE @Binario VARBINARY(MAX);
+                DECLARE @IdResDestino INT;
+                DECLARE @IdDocOriginal INT;
+                DECLARE @NombreFichero VARCHAR(255);
+
+                DECLARE cur_migracion_pdf CURSOR FOR
+                SELECT TOP 10
+                    f.[Documento],           -- Columna binaria (0x2550...)
+                    v.Id,                    -- ID del residente en el destino
+                    f.[IDDocumento],         -- ID original para el UPDATE posterior
+                    'Doc_PDF_' + CAST(f.[IDDocumento] AS VARCHAR) -- Nombre generado
+                FROM [DatosInformes_001_01].dbo.[documentos] f
+                INNER JOIN [DatosResidencia_001_01].dbo.Residentes r ON f.[IDIndiceDocumento] = r.[IDResidente]
+                INNER JOIN [{req.DbVipPrincipal}].dbo.Residentes v 
+                    ON LTRIM(RTRIM(r.DNI)) = LTRIM(RTRIM(v.Nif))
+                WHERE f.RPQMigrationStatus = 0;
+
+                OPEN cur_migracion_pdf;
+                FETCH NEXT FROM cur_migracion_pdf INTO @Binario, @IdResDestino, @IdDocOriginal, @NombreFichero;
+
+                WHILE @@FETCH_STATUS = 0
+                BEGIN
+                    -- A. Insertamos el archivo en la tabla de Documentos de destino
+                    INSERT INTO [{req.DbVipDocumentos}].dbo.Documentos 
+                        (Nombre, Documento, Extension, TipoDocumento, Formato)
+                    VALUES 
+                        (@NombreFichero, @Binario, '.pdf', 2, 'PDF');
+
+                    SET @IdDocGenerado = SCOPE_IDENTITY(); 
+
+                    -- B. Creamos la relación entre el archivo y el residente
+                    INSERT INTO [{req.DbVipDocumentos}].dbo.RelacionDocumento 
+                        (Identificativo, DocumentosId, FechaInserción, ClaveInt, Departamento)
+                    VALUES 
+                        (@IdResDestino, @IdDocGenerado, GETDATE(), 0, 0);
+
+                    -- C. Marcamos como procesado en la tabla de origen usando el ID exacto
+                    UPDATE [DatosInformes_001_01].dbo.[documentos] 
+                    SET RPQMigrationStatus = 1 
+                    WHERE IDDocumento = @IdDocOriginal;
+
+                    SET @Procesados = @Procesados + 1;
+                    FETCH NEXT FROM cur_migracion_pdf INTO @Binario, @IdResDestino, @IdDocOriginal, @NombreFichero;
+                END
+
+                CLOSE cur_migracion_pdf;
+                DEALLOCATE cur_migracion_pdf;
+                
+                -- Devolvemos el total para el reporte
+                SELECT @Procesados;";
+
+                using (var cmd = new SqlCommand(sqlCargaPDF, conn)) {
+                    cmd.CommandTimeout = 600; // 10 minutos para archivos pesados
+
+                    // Ejecutamos y capturamos cuántas filas se han procesado realmente
+                    object resultado = await cmd.ExecuteScalarAsync();
+                    int totalProcesados = resultado != null ? Convert.ToInt32(resultado) : 0;
+
+                    return Ok(new {
+                        mensaje = "Traspaso de PDFs Finalizado.",
+                        total = totalProcesados,
+                        detalles = $"Se han migrado y vinculado {totalProcesados} archivos PDF correctamente."
+                    });
+                }
+            }
+        } catch (Exception ex) {
+            return BadRequest(new { error = "Fallo en el motor de migración PDF: " + ex.Message });
+        }
+    }
+    // 1. Obtener la lista de los últimos 10 archivos migrados
+    [HttpGet("listar-migrados")]
+    public async Task<IActionResult> ListarMigrados([FromQuery] string dbDocs) {
+        string connectionString = $"Server=.;Database={dbDocs};Integrated Security=True;TrustServerCertificate=True;";
+        var lista = new List<object>();
+
+        using (var conn = new SqlConnection(connectionString)) {
+            await conn.OpenAsync();
+            // Traemos los 10 últimos para el visualizador
+            string sql = "SELECT TOP 10 Id, Nombre, Extension, Formato FROM Documentos ORDER BY Id DESC";
+            using (var cmd = new SqlCommand(sql, conn))
+            using (var reader = await cmd.ExecuteReaderAsync()) {
+                while (await reader.ReadAsync()) {
+                    lista.Add(new {
+                        id = reader["Id"],
+                        nombre = reader["Nombre"].ToString(),
+                        extension = reader["Extension"].ToString(),
+                        formato = reader["Formato"].ToString()
+                    });
+                }
+            }
+        }
+        return Ok(lista);
+    }
+
+    // 2. Servir el archivo físico (Imagen o PDF)
+    [HttpGet("descargar/{dbDocs}/{id}")]
+    public async Task<IActionResult> DescargarArchivo(string dbDocs, int id) {
+        string connectionString = $"Server=.;Database={dbDocs};Integrated Security=True;TrustServerCertificate=True;";
+
+        using (var conn = new SqlConnection(connectionString)) {
+            await conn.OpenAsync();
+            string sql = "SELECT Documento, Extension, Nombre FROM Documentos WHERE Id = @id";
+            using (var cmd = new SqlCommand(sql, conn)) {
+                cmd.Parameters.AddWithValue("@id", id);
+                using (var reader = await cmd.ExecuteReaderAsync()) {
+                    if (await reader.ReadAsync()) {
+                        byte[] binario = (byte[])reader["Documento"];
+                        string ext = reader["Extension"].ToString().ToLower();
+                        string nombre = reader["Nombre"].ToString();
+                        string contentType = ext == ".pdf" ? "application/pdf" : "image/jpeg";
+
+                        return File(binario, contentType, nombre + ext);
+                    }
+                }
+            }
+        }
+        return NotFound();
+    }
+
+
+
+    // Método para cumplir con la Auditoría del profesor
+    private async Task GuardarLogSistema(string tabla, int total, SqlConnection conn) {
+        string sql = "INSERT INTO LogsMigracion (Tabla, Cantidad, Fecha) VALUES (@t, @c, GETDATE())";
+        using (var cmd = new SqlCommand(sql, conn)) {
+            cmd.Parameters.AddWithValue("@t", tabla);
+            cmd.Parameters.AddWithValue("@c", total);
+            await cmd.ExecuteNonQueryAsync();
+        }
+    }
+
 }
 
 // --- DTOs (Data Transfer Objects) ---
