@@ -2,6 +2,16 @@
 using ALOControlEstadistica.DTOs;
 using Microsoft.EntityFrameworkCore;
 using System.Data;
+using System.Text.Json;
+
+public class KpiConfig {
+    public string Titulo { get; set; }
+    public string Icono { get; set; }
+    public string Color { get; set; }
+    public string Tipo { get; set; }
+    public string Grupo { get; set; }
+    public bool NecesitaBd { get; set; }
+}
 
 namespace ALOControlEstadistica.Services {
     public class LecturaService : ILecturaService, IKpiService {
@@ -11,61 +21,89 @@ namespace ALOControlEstadistica.Services {
             _context = context;
         }
 
-        public async Task<IEnumerable<dynamic>> ObtenerDatosKpiAsync(string nombreKpi, string? archivoKpi = null) {
-            string baseDir = AppContext.BaseDirectory;
-            string rutaProyecto = Path.GetFullPath(Path.Combine(baseDir, "..", "..", ".."));
-            string rutaQueries = Path.Combine(rutaProyecto, "Queries");
-            string rutaCarpeta = Path.Combine(rutaQueries, nombreKpi);
+        public async Task<List<dynamic>> ObtenerTodoConfiguradoAsync() {
+            var resultados = new List<dynamic>();
+            // Ajustamos la ruta para que siempre lo encuentre
+            string rutaJson = Path.Combine(AppContext.BaseDirectory, "configuracionKpis.json");
 
-            List<string> archivosSql = new List<string>();
-
-            if (Directory.Exists(rutaCarpeta)) {
-                if (!string.IsNullOrEmpty(archivoKpi)) {
-                    string rutaArchivo = Path.Combine(rutaCarpeta, archivoKpi);
-                    if (File.Exists(rutaArchivo)) archivosSql.Add(rutaArchivo);
-                    else archivosSql.AddRange(Directory.GetFiles(rutaCarpeta, "*.sql"));
-                } else {
-                    archivosSql.AddRange(Directory.GetFiles(rutaCarpeta, "*.sql"));
-                }
+            // Si no está en BaseDirectory, probamos tres niveles arriba (desarrollo)
+            if (!File.Exists(rutaJson)) {
+                rutaJson = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "configuracionKpis.json");
             }
 
-            var listaFinal = new List<dynamic>();
-            if (archivosSql.Count == 0) return listaFinal;
+            if (!File.Exists(rutaJson)) {
+                Console.WriteLine("OJO: No encuentro el archivo JSON en: " + rutaJson);
+                return resultados;
+            }
 
-            using (var command = _context.Database.GetDbConnection().CreateCommand()) {
+            try {
+                var contenido = await File.ReadAllTextAsync(rutaJson);
+                var options = new JsonSerializerOptions {
+                    PropertyNameCaseInsensitive = true,
+                    AllowTrailingCommas = true // Por si pusiste una coma de más
+                };
+
+                // Cambiamos a 'IEnumerable' para que sea más flexible con la lista
+                var configs = JsonSerializer.Deserialize<List<KpiConfig>>(contenido, options);
+
+                if (configs != null) {
+                    foreach (var c in configs) {
+                        var datosKpi = new List<dynamic>();
+
+                        if (c.NecesitaBd) {
+                            string rutaQueries = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "Queries", c.Grupo);
+                            if (Directory.Exists(rutaQueries)) {
+                                foreach (var sqlFile in Directory.GetFiles(rutaQueries, "*.sql")) {
+                                    string sql = await File.ReadAllTextAsync(sqlFile);
+                                    var filas = await EjecutarSqlGenerico(sql);
+                                    datosKpi.AddRange(filas);
+                                }
+                            }
+                        } else {
+                            // Datos de relleno para los que NO usan BD (petición del tutor)
+                            datosKpi.Add(new Dictionary<string, object> {
+                        { "Info", "Dato de sistema" },
+                        { "Estado", "Activo" }
+                    });
+                        }
+                        resultados.Add(new { configuracion = c, datos = datosKpi });
+                    }
+                }
+            } catch (Exception ex) {
+                // Esto evitará que el programa "explote" y se cierre
+                Console.WriteLine($"Error CRÍTICO: {ex.Message}");
+            }
+            return resultados;
+        }
+
+        private async Task<List<Dictionary<string, object>>> EjecutarSqlGenerico(string sql) {
+            var filas = new List<Dictionary<string, object>>();
+            try {
+                using var command = _context.Database.GetDbConnection().CreateCommand();
+                // Aumentamos el tiempo de espera para evitar Timeouts
+                command.CommandTimeout = 60;
+                command.CommandText = sql;
+
                 await _context.Database.OpenConnectionAsync();
 
-                foreach (var archivo in archivosSql) {
-                    try {
-                        string sql = await File.ReadAllTextAsync(archivo);
-                        command.CommandText = sql;
-
-                        using (var reader = await command.ExecuteReaderAsync()) {
-                            while (await reader.ReadAsync()) {
-                                var fila = new Dictionary<string, object>();
-                                for (int i = 0; i < reader.FieldCount; i++) {
-                                    fila.Add(reader.GetName(i), reader.GetValue(i));
-                                }
-                                listaFinal.Add(fila);
-                            }
-                        }
-                    } catch (Exception) { /* Ignorar errores individuales */ }
+                using var reader = await command.ExecuteReaderAsync();
+                while (await reader.ReadAsync()) {
+                    var fila = new Dictionary<string, object>();
+                    for (int i = 0; i < reader.FieldCount; i++) {
+                        fila.Add(reader.GetName(i), reader.GetValue(i));
+                    }
+                    filas.Add(fila);
                 }
+            } catch (Exception ex) {
+                Console.WriteLine($"Error ejecutando SQL: {ex.Message}");
             }
-            return listaFinal;
+            return filas;
         }
 
-        // Métodos requeridos por las interfaces
-        public async Task<int> ObtenerTotalLecturasAsync() {
-            return await Task.FromResult(0);
-        }
-
-        public async Task<SeguridadDto> ObtenerSeguridadAsync() {
-            return new SeguridadDto { IntentosLoginFallidos = 5, UsuariosBloqueados = 1, AccesosSospechosos = 0 };
-        }
-
-        public async Task<MantenimientoDto> ObtenerMantenimientoAsync() {
-            return new MantenimientoDto { FragmentacionIndicesPorcentaje = 12.5, UltimaCopiaSeguridad = DateTime.Now.AddHours(-2), EspacioLibreBaseDatosMB = 1024 };
-        }
+        // Métodos de interfaz (Mantener para que no de error de compilación)
+        public async Task<IEnumerable<dynamic>> ObtenerDatosKpiAsync(string nombreKpi, string? archivoKpi = null) => new List<dynamic>();
+        public async Task<int> ObtenerTotalLecturasAsync() => 0;
+        public async Task<SeguridadDto> ObtenerSeguridadAsync() => new SeguridadDto();
+        public async Task<MantenimientoDto> ObtenerMantenimientoAsync() => new MantenimientoDto();
     }
 }

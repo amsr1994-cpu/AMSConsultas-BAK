@@ -1,5 +1,31 @@
 [
   {
+    "ContainingType": "DatabaseController",
+    "Method": "GetDatabases",
+    "RelativePath": "api/Database/list",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "DatabaseController",
+    "Method": "GetTableStats",
+    "RelativePath": "api/Database/stats/{dbName}",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "dbName",
+        "Type": "System.String",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
     "ContainingType": "ALOControlEstadistica.Controllers.KpiController",
     "Method": "GetConcurrencia",
     "RelativePath": "api/Kpi/ConcurrenciaYBloqueos",
@@ -63,6 +89,16 @@
     "ContainingType": "ALOControlEstadistica.Controllers.KpiController",
     "Method": "GetSeguridad",
     "RelativePath": "api/Kpi/Seguridad",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "ALOControlEstadistica.Controllers.KpiController",
+    "Method": "GetTodoConfigurado",
+    "RelativePath": "api/Kpi/todo-configurado",
     "HttpMethod": "GET",
     "IsController": true,
     "Order": 0,

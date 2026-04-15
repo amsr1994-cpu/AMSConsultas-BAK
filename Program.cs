@@ -3,52 +3,35 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Configuración de la conexión a la Base de Datos
-builder.Services.AddDbContext<ALOControlEstadistica.Data.ApplicationDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
-builder.Services.AddScoped<ALOControlEstadistica.Repositories.ILecturaRepository, ALOControlEstadistica.Repositories.LecturaRepository>();
-builder.Services.AddScoped<ALOControlEstadistica.UnitOfWork.IUnitOfWork, ALOControlEstadistica.UnitOfWork.UnitOfWork>();
-builder.Services.AddScoped<ALOControlEstadistica.Services.ILecturaService, ALOControlEstadistica.Services.LecturaService>();
-// Add services to the container.
-
-builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
-
-// Registramos la interfaz vinculada a su implementación
-builder.Services.AddScoped<IKpiService, LecturaService>();
-
+// 1. Una sola política de CORS clara
 builder.Services.AddCors(options => {
-    options.AddPolicy("AllowVue", policy => {
-        policy.AllowAnyOrigin()
-              .AllowAnyHeader()
-              .AllowAnyMethod();
+    options.AddPolicy("Open", policy => {
+        policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod();
     });
 });
 
+builder.Services.AddDbContext<ALOControlEstadistica.Data.ApplicationDbContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+builder.Services.AddScoped<ALOControlEstadistica.Repositories.ILecturaRepository, ALOControlEstadistica.Repositories.LecturaRepository>();
+builder.Services.AddScoped<ALOControlEstadistica.UnitOfWork.IUnitOfWork, ALOControlEstadistica.UnitOfWork.UnitOfWork>();
+builder.Services.AddScoped<ALOControlEstadistica.Services.ILecturaService, ALOControlEstadistica.Services.LecturaService>();
+builder.Services.AddScoped<IKpiService, LecturaService>();
+
+builder.Services.AddControllers();
+builder.Services.AddOpenApi();
+
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+// 2. Usar la política justo aquí, antes de las rutas
+app.UseCors("Open");
+
 if (app.Environment.IsDevelopment()) {
     app.MapOpenApi();
 }
-if (!app.Environment.IsDevelopment()) 
-{ 
-    app.UseHttpsRedirection(); 
-}
 
-
-app.UseCors("AllowVue");
-
+// Eliminamos los UseCors repetidos del final
 app.UseAuthorization();
-
 app.MapControllers();
-
-app.UseCors(options => {
-    options.AllowAnyOrigin();
-    options.AllowAnyMethod();
-    options.AllowAnyHeader();
-    app.UseCors(policy => policy.AllowAnyHeader().AllowAnyMethod().AllowAnyOrigin());
-});
 
 app.Run();

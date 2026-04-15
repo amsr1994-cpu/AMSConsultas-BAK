@@ -4,6 +4,7 @@ C:\Users\ProtoMk3\source\repos\ALOControlEstadistica\ALOControlEstadistica\bin\D
 C:\Users\ProtoMk3\source\repos\ALOControlEstadistica\ALOControlEstadistica\bin\Debug\net10.0\appsettings.json
 C:\Users\ProtoMk3\source\repos\ALOControlEstadistica\ALOControlEstadistica\bin\Debug\net10.0\ALOControlEstadistica.staticwebassets.endpoints.json
 C:\Users\ProtoMk3\source\repos\ALOControlEstadistica\ALOControlEstadistica\bin\Debug\net10.0\ALOControlEstadistica.exe
+C:\Users\ProtoMk3\source\repos\ALOControlEstadistica\ALOControlEstadistica\bin\Debug\net10.0\configuracionKpis.json
 C:\Users\ProtoMk3\source\repos\ALOControlEstadistica\ALOControlEstadistica\bin\Debug\net10.0\Queries\Disponibilidad\Estadodereplicasalwayson.sql
 C:\Users\ProtoMk3\source\repos\ALOControlEstadistica\ALOControlEstadistica\bin\Debug\net10.0\Queries\Disponibilidad\Failover.sql
 C:\Users\ProtoMk3\source\repos\ALOControlEstadistica\ALOControlEstadistica\bin\Debug\net10.0\Queries\Disponibilidad\Latenciadereplicasecundaria.sql
@@ -47,6 +48,7 @@ C:\Users\ProtoMk3\source\repos\ALOControlEstadistica\ALOControlEstadistica\bin\D
 C:\Users\ProtoMk3\source\repos\ALOControlEstadistica\ALOControlEstadistica\bin\Debug\net10.0\Queries\UsoRecursos\PLE.sql
 C:\Users\ProtoMk3\source\repos\ALOControlEstadistica\ALOControlEstadistica\bin\Debug\net10.0\Queries\UsoRecursos\UsoCPU.sql
 C:\Users\ProtoMk3\source\repos\ALOControlEstadistica\ALOControlEstadistica\bin\Debug\net10.0\Queries\UsoRecursos\Usodememoria.sql
+C:\Users\ProtoMk3\source\repos\ALOControlEstadistica\ALOControlEstadistica\bin\Debug\net10.0\Controllers\DatabaseController.cs
 C:\Users\ProtoMk3\source\repos\ALOControlEstadistica\ALOControlEstadistica\bin\Debug\net10.0\ALOControlEstadistica.deps.json
 C:\Users\ProtoMk3\source\repos\ALOControlEstadistica\ALOControlEstadistica\bin\Debug\net10.0\ALOControlEstadistica.runtimeconfig.json
 C:\Users\ProtoMk3\source\repos\ALOControlEstadistica\ALOControlEstadistica\bin\Debug\net10.0\ALOControlEstadistica.dll

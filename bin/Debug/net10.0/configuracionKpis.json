@@ -1,0 +1,66 @@
+[
+  {
+    "Titulo": "Uso de Recursos",
+    "Icono": "📊",
+    "Color": "#8e44ad",
+    "Tipo": "Individual",
+    "Grupo": "UsoRecursos",
+    "NecesitaBd": true
+  },
+  {
+    "Titulo": "Seguridad",
+    "Icono": "🛡️",
+    "Color": "#8e44ad",
+    "Tipo": "Lista",
+    "Grupo": "Seguridad",
+    "NecesitaBd": true
+  },
+  {
+    "Titulo": "Mantenimiento y Salud",
+    "Icono": "🏥",
+    "Color": "#8e44ad",
+    "Tipo": "Lista",
+    "Grupo": "MantenimientoSalud",
+    "NecesitaBd": true
+  },
+  {
+    "Titulo": "Concurrencia y Bloqueos",
+    "Icono": "⛓️",
+    "Color": "#8e44ad",
+    "Tipo": "Lista",
+    "Grupo": "ConcurrenciaBloqueos",
+    "NecesitaBd": true
+  },
+  {
+    "Titulo": "Disponibilidad",
+    "Icono": "🌐",
+    "Color": "#8e44ad",
+    "Tipo": "Individual",
+    "Grupo": "Disponibilidad",
+    "NecesitaBd": true
+  },
+  {
+    "Titulo": "Query Store",
+    "Icono": "💾",
+    "Color": "#8e44ad",
+    "Tipo": "Lista",
+    "Grupo": "QueryStore",
+    "NecesitaBd": true
+  },
+  {
+    "Titulo": "Rendimiento Consultas",
+    "Icono": "⚡",
+    "Color": "#8e44ad",
+    "Tipo": "Lista",
+    "Grupo": "RendimientoConsultas",
+    "NecesitaBd": true
+  },
+  {
+    "Titulo": "Rendimiento Disco I/O",
+    "Icono": "💿",
+    "Color": "#8e44ad",
+    "Tipo": "Individual",
+    "Grupo": "RendimientoDiscoIO",
+    "NecesitaBd": true
+  }
+]

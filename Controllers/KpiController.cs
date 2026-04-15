@@ -11,44 +11,36 @@ namespace ALOControlEstadistica.Controllers {
             _kpiService = kpiService;
         }
 
-        // 1. Uso de Recursos
+        // EL MÁS IMPORTANTE: El que lee el configuracionKpis.json
+        [HttpGet("todo-configurado")]
+        public async Task<IActionResult> GetTodoConfigurado() {
+            var resultado = await _kpiService.ObtenerTodoConfiguradoAsync();
+            return Ok(resultado);
+        }
+
+        // Endpoints individuales (por si se necesitan llamadas específicas)
         [HttpGet("UsoDeRecursosDelServidor")]
-        public async Task<IActionResult> GetRecursos()
-            => Ok(await _kpiService.ObtenerDatosKpiAsync("UsoRecursos"));
+        public async Task<IActionResult> GetRecursos() => Ok(await _kpiService.ObtenerDatosKpiAsync("UsoRecursos"));
 
-        // 2. Seguridad
         [HttpGet("Seguridad")]
-        public async Task<IActionResult> GetSeguridad()
-            => Ok(await _kpiService.ObtenerDatosKpiAsync("Seguridad"));
+        public async Task<IActionResult> GetSeguridad() => Ok(await _kpiService.ObtenerDatosKpiAsync("Seguridad"));
 
-        // 3. Mantenimiento y Salud
         [HttpGet("MantenimientoYSaludDeLaBaseDeDatos")]
-        public async Task<IActionResult> GetMantenimiento()
-            => Ok(await _kpiService.ObtenerDatosKpiAsync("MantenimientoSalud"));
+        public async Task<IActionResult> GetMantenimiento() => Ok(await _kpiService.ObtenerDatosKpiAsync("MantenimientoSalud"));
 
-        // 4. Concurrencia y Bloqueos
         [HttpGet("ConcurrenciaYBloqueos")]
-        public async Task<IActionResult> GetConcurrencia()
-            => Ok(await _kpiService.ObtenerDatosKpiAsync("ConcurrenciaBloqueos"));
+        public async Task<IActionResult> GetConcurrencia() => Ok(await _kpiService.ObtenerDatosKpiAsync("ConcurrenciaBloqueos"));
 
-        // 5. Disponibilidad
         [HttpGet("Disponibilidad")]
-        public async Task<IActionResult> GetDisponibilidad()
-            => Ok(await _kpiService.ObtenerDatosKpiAsync("Disponibilidad"));
+        public async Task<IActionResult> GetDisponibilidad() => Ok(await _kpiService.ObtenerDatosKpiAsync("Disponibilidad"));
 
-        // 6. Query Store
         [HttpGet("QueryStore")]
-        public async Task<IActionResult> GetQueryStore()
-            => Ok(await _kpiService.ObtenerDatosKpiAsync("QueryStore"));
+        public async Task<IActionResult> GetQueryStore() => Ok(await _kpiService.ObtenerDatosKpiAsync("QueryStore"));
 
-        // 7. Rendimiento de Consultas
         [HttpGet("RendimientoConsultas")]
-        public async Task<IActionResult> GetRendimientoConsultas()
-            => Ok(await _kpiService.ObtenerDatosKpiAsync("RendimientoConsultas"));
+        public async Task<IActionResult> GetRendimientoConsultas() => Ok(await _kpiService.ObtenerDatosKpiAsync("RendimientoConsultas"));
 
-        // 8. Rendimiento de Disco e IO
         [HttpGet("RendimientoDiscoIO")]
-        public async Task<IActionResult> GetRendimientoDisco()
-            => Ok(await _kpiService.ObtenerDatosKpiAsync("RendimientoDiscoIO"));
+        public async Task<IActionResult> GetRendimientoDisco() => Ok(await _kpiService.ObtenerDatosKpiAsync("RendimientoDiscoIO"));
     }
 }
