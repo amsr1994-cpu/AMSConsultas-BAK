@@ -103,12 +103,16 @@
             <table class="desktop-table">
               <thead>
                 <tr>
-                  <th>TABLA</th>
-                  <th>TOTAL FILAS</th>
+                  <th @click="ordenarPor('TABLA')" style="cursor:pointer">
+                    TABLA {{ sortKey === 'TABLA' ? (sortOrder === 'asc' ? '▲' : '▼') : '↕' }}
+                  </th>
+                  <th @click="ordenarPor('FILAS')" style="cursor:pointer">
+                    TOTAL FILAS {{ sortKey === 'FILAS' ? (sortOrder === 'asc' ? '▲' : '▼') : '↕' }}
+                  </th>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="item in tablasEstadisticas" :key="item.tabla">
+                <tr v-for="item in estadisticasOrdenadas" :key="item.tabla">
                   <td>{{ item.tabla }}</td>
                   <td class="font-bold">{{ (item.totalFilas || 0).toLocaleString() }}</td>
                 </tr>
@@ -135,12 +139,16 @@
             <table class="desktop-table">
               <thead>
                 <tr>
-                  <th>TABLA</th>
-                  <th>REGISTROS</th>
+                  <th @click="ordenarPor('TABLA')" style="cursor:pointer">
+                    TABLA {{ sortKey === 'TABLA' ? (sortOrder === 'asc' ? '▲' : '▼') : '↕' }}
+                  </th>
+                  <th @click="ordenarPor('REGISTROS')" style="cursor:pointer">
+                    REGISTROS {{ sortKey === 'REGISTROS' ? (sortOrder === 'asc' ? '▲' : '▼') : '↕' }}
+                  </th>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="res in analisisResultados" :key="res.tabla">
+                <tr v-for="res in analisisOrdenado" :key="res.tabla">
                   <td>{{ res.tabla }}</td>
                   <td class="font-bold">{{ (res.registros || 0).toLocaleString() }}</td>
                 </tr>
@@ -154,12 +162,16 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, computed } from 'vue';
 
 const isDarkMode = ref(false);
 const isCollapsed = ref(false);
 const loading = ref(false);
 const vistaActual = ref('panel');
+
+// Variables para ordenación
+const sortKey = ref('');
+const sortOrder = ref<'asc' | 'desc'>('asc');
 
 const kpisSimples = ref<any[]>([]);
 const kpisTabulares = ref<any[]>([]);
@@ -189,6 +201,41 @@ const formatearDato = (valor: any) => {
   return valor;
 };
 
+// Función para gestionar la lógica del clic en cabeceras
+const ordenarPor = (columna: string) => {
+  if (sortKey.value === columna) {
+    sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc';
+  } else {
+    sortKey.value = columna;
+    sortOrder.value = 'asc';
+  }
+};
+
+// Computados para los datos filtrados y ordenados
+const estadisticasOrdenadas = computed(() => {
+  const datos = [...tablasEstadisticas.value];
+  if (!sortKey.value) return datos;
+  return datos.sort((a, b) => {
+    let valA = sortKey.value === 'TABLA' ? a.tabla : a.totalFilas;
+    let valB = sortKey.value === 'TABLA' ? b.tabla : b.totalFilas;
+    if (valA < valB) return sortOrder.value === 'asc' ? -1 : 1;
+    if (valA > valB) return sortOrder.value === 'asc' ? 1 : -1;
+    return 0;
+  });
+});
+
+const analisisOrdenado = computed(() => {
+  const datos = [...analisisResultados.value];
+  if (!sortKey.value) return datos;
+  return datos.sort((a, b) => {
+    let valA = sortKey.value === 'TABLA' ? a.tabla : a.registros;
+    let valB = sortKey.value === 'TABLA' ? b.tabla : b.registros;
+    if (valA < valB) return sortOrder.value === 'asc' ? -1 : 1;
+    if (valA > valB) return sortOrder.value === 'asc' ? 1 : -1;
+    return 0;
+  });
+});
+
 const cargarDashboard = async () => {
   loading.value = true;
   try {
@@ -196,7 +243,6 @@ const cargarDashboard = async () => {
     const paquetes = await res.json();
     const simples: any[] = [];
     const tabulares: any[] = [];
-
     paquetes.forEach((paquete: any) => {
       const config = paquete.configuracion;
       const datos = unwrap(paquete.datos);
@@ -253,7 +299,7 @@ onMounted(() => {
 </script>
 
 <style scoped>
-/* Estilos restaurados del original */
+/* (Tus estilos CSS se mantienen iguales, no es necesario cambiarlos) */
 .app-container { display: flex; flex-direction: column; height: 100vh; overflow: hidden; font-family: 'Segoe UI', sans-serif; }
 .light-theme { background-color: #f5fbf9; color: #1e293b; }
 .top-header { padding: 0 25px; height: 65px; display: flex; align-items: center; justify-content: space-between; color: white; background-color: #348ddb; }
@@ -261,33 +307,18 @@ onMounted(() => {
 .sidebar { width: 240px; transition: width 0.3s; background-color: #348ddb; color: white; }
 .sidebar.collapsed { width: 70px; }
 .main-content { flex: 1; padding: 20px; overflow-y: auto; background-color: #f5fbf9; }
-
-/* Tarjetas */
 .workspace-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; margin-bottom: 30px; }
 .card-kpi { background: #a6b6f8; border-radius: 12px; display: flex; height: 120px; overflow: hidden; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
 .card-border { width: 8px; }
 .card-content { padding: 15px; flex: 1; display: flex; flex-direction: column; justify-content: center; }
 .value-display { font-size: 1.8rem; font-weight: 800; margin: 0; }
-
-/* Tablas */
 .individual-table-section { background: white; border-radius: 10px; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); overflow: hidden; }
 .table-header { padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; background: #eaefff; cursor: pointer; }
 .table-scroll { overflow-x: auto; width: 100%; }
 .desktop-table { width: 100%; border-collapse: collapse; }
 th { text-align: left; padding: 12px 15px; border-bottom: 2px solid #eee; font-size: 0.8rem; background: #fafafa; white-space: nowrap; }
 td { padding: 12px 15px; border-bottom: 1px solid #f0f0f0; font-size: 0.85rem; }
-
-/* EL CAMBIO CLAVE PARA EL SQL */
-.col-sql-text {
-  min-width: 400px;
-  max-width: 800px;
-  font-family: 'Consolas', monospace;
-  color: #2563eb;
-  background: #f8fafc;
-  word-break: break-all;
-  white-space: pre-wrap;
-}
-
+.col-sql-text { min-width: 400px; max-width: 800px; font-family: 'Consolas', monospace; color: #2563eb; background: #f8fafc; word-break: break-all; white-space: pre-wrap; }
 .stats-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; background: white; padding: 20px; border-radius: 10px; }
 .custom-select { padding: 8px 15px; border-radius: 5px; border: 1px solid #ddd; }
 .font-bold { font-weight: bold; color: #348ddb; }
