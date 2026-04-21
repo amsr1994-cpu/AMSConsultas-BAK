@@ -1,13 +1,14 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using Microsoft.EntityFrameworkCore;
 
 namespace ALOControlEstadistica.Models {
-    [Table("Usuarios")] // Nombre exacto de la tabla en SQL
+    [Keyless]
     public class LecturaKpi {
-        [Key]
-        [Column("Id")] // Usamos esta columna como identificador
-        public int PK_ID { get; set; }
-
-        // No necesitamos mapear más columnas ahora; para contar filas esto basta.
+        public string Titulo { get; set; } = string.Empty;
+        public string Consulta { get; set; } = string.Empty;
+        public string Icono { get; set; } = string.Empty;
+        public string Color { get; set; } = string.Empty;
+        public string Categoria { get; set; } = string.Empty;
     }
 }

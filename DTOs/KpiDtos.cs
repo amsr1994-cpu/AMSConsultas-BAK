@@ -19,4 +19,9 @@
         public DateTime UltimaCopiaSeguridad { get; set; }
         public int EspacioLibreBaseDatosMB { get; set; }
     }
+    // Añade esto al final del namespace ALOControlEstadistica.DTOs
+    public class KpiResultadoDto {
+        public object Configuracion { get; set; } // Aquí irá tu KpiConfig con la Categoria
+        public List<Dictionary<string, object>> Datos { get; set; }
+    }
 }

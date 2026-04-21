@@ -3,7 +3,8 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// 1. Una sola política de CORS clara
+// --- 1. CONFIGURACIÓN DE SERVICIOS (El "Builder") ---
+
 builder.Services.AddCors(options => {
     options.AddPolicy("Open", policy => {
         policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod();
@@ -18,19 +19,25 @@ builder.Services.AddScoped<ALOControlEstadistica.UnitOfWork.IUnitOfWork, ALOCont
 builder.Services.AddScoped<ALOControlEstadistica.Services.ILecturaService, ALOControlEstadistica.Services.LecturaService>();
 builder.Services.AddScoped<IKpiService, LecturaService>();
 
-builder.Services.AddControllers();
-builder.Services.AddOpenApi();
+// Configuración de JSON para evitar referencias cíclicas (el arreglo de los $id)
+builder.Services.AddControllers()
+    .AddJsonOptions(options => {
+        options.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
+        options.JsonSerializerOptions.WriteIndented = true;
+    });
 
+// ESTA LÍNEA ES CLAVE: Crea la aplicación
 var app = builder.Build();
 
-// 2. Usar la política justo aquí, antes de las rutas
+// --- 2. CONFIGURACIÓN DEL PIPELINE (El "App") ---
+
+// Usar la política CORS justo aquí
 app.UseCors("Open");
 
 if (app.Environment.IsDevelopment()) {
     app.MapOpenApi();
 }
 
-// Eliminamos los UseCors repetidos del final
 app.UseAuthorization();
 app.MapControllers();
 
