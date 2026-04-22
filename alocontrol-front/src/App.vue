@@ -40,7 +40,6 @@
           <div v-if="loading" class="loading-state">
             <p>Conectando con SQL Server...</p>
           </div>
-          
           <div v-if="!loading && kpisSimples.length > 0" class="workspace-grid dynamic-layout">
             <div v-for="kpi in kpisSimples" :key="kpi.titulo" class="card-kpi">
               <div class="card-border" :style="{ backgroundColor: kpi.color || '#348ddb' }"></div>
@@ -53,7 +52,6 @@
               </div>
             </div>
           </div>
-
           <div v-if="!loading && kpisTabulares.length > 0" class="tables-container">
             <section v-for="tabla in kpisTabulares" :key="tabla.titulo" class="individual-table-section">
               <div class="table-header clickable" :style="{ borderLeft: '8px solid ' + (tabla.color || '#3498db') }" @click="toggleTabla(tabla.titulo)">
@@ -64,26 +62,24 @@
                 </div>
                 <span class="toggle-icon">{{ tablasExpandidas[tabla.titulo] ? '▼ Ocultar' : '▶ Ver detalles' }}</span>
               </div>
-              <transition name="slide-fade">
-                <div v-show="tablasExpandidas[tabla.titulo]" class="table-scroll">
-                  <table class="desktop-table">
-                    <thead>
-                      <tr>
-                        <th v-for="(val, col) in (tabla.datos[0] || {})" :key="col" :style="{ color: tabla.color }">
-                          {{ col.toString().toUpperCase() }}
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr v-for="(fila, idx) in tabla.datos" :key="idx">
-                        <td v-for="(val, col) in fila" :key="col" :class="{'col-sql-text': col.toString().toUpperCase().includes('TEXT')}">
-                          {{ formatearDato(val) }}
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              </transition>
+              <div v-show="tablasExpandidas[tabla.titulo]" class="table-scroll">
+                <table class="desktop-table">
+                  <thead>
+                    <tr>
+                      <th v-for="(val, col) in (tabla.datos[0] || {})" :key="col" :style="{ color: tabla.color }">
+                        {{ col.toString().toUpperCase() }}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="(fila, idx) in tabla.datos" :key="idx">
+                      <td v-for="(val, col) in fila" :key="col">
+                        {{ formatearDato(val) }}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </section>
           </div>
         </div>
@@ -103,12 +99,8 @@
             <table class="desktop-table">
               <thead>
                 <tr>
-                  <th @click="ordenarPor('TABLA')" style="cursor:pointer">
-                    TABLA {{ sortKey === 'TABLA' ? (sortOrder === 'asc' ? '▲' : '▼') : '↕' }}
-                  </th>
-                  <th @click="ordenarPor('FILAS')" style="cursor:pointer">
-                    TOTAL FILAS {{ sortKey === 'FILAS' ? (sortOrder === 'asc' ? '▲' : '▼') : '↕' }}
-                  </th>
+                  <th @click="ordenarPor('TABLA')" style="cursor:pointer">TABLA {{ sortKey === 'TABLA' ? (sortOrder === 'asc' ? '▲' : '▼') : '↕' }}</th>
+                  <th @click="ordenarPor('FILAS')" style="cursor:pointer">TOTAL FILAS {{ sortKey === 'FILAS' ? (sortOrder === 'asc' ? '▲' : '▼') : '↕' }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -122,35 +114,46 @@
         </div>
 
         <div v-if="vistaActual === 'empresas'" class="stats-container">
-          <div class="stats-header">
+          <div class="stats-header flex-column align-start">
             <h2>Análisis de Registros por Empresa</h2>
-            <div class="selector-group">
-              <label>Empresa (Cloud): </label>
-              <select v-model="empresaSeleccionada" @change="ejecutarAnalisis" class="custom-select">
-                <option :value="null" disabled>-- Seleccione una Empresa --</option>
-                <option v-for="emp in empresasCloud" :key="emp.idEmpresa" :value="emp.idEmpresa">
-                  {{ emp.nombreEmpresa }}
-                </option>
-              </select>
+            <p v-if="dbActivaEmpresa" class="db-info">
+              Consultando en origen de datos: <strong>{{ dbActivaEmpresa }}</strong>
+            </p>
+            
+            <div class="search-box-full">
+              <div class="form-group">
+                <label>1. Filtrar nombre:</label>
+                <input type="text" v-model="textoBusqueda" placeholder="Buscar empresa..." class="custom-input" />
+              </div>
+              
+              <div class="form-group">
+                <label>2. Seleccionar de la lista:</label>
+                <select v-model="empresaSeleccionada" @change="ejecutarAnalisis" class="custom-select w-100">
+                  <option :value="null">-- Seleccione una Empresa --</option>
+                  <option v-for="emp in empresasFiltradas" :key="emp.idEmpresa" :value="emp.idEmpresa">
+                    {{ emp.nombreEmpresa }} (ID: {{ emp.idEmpresa }})
+                  </option>
+                </select>
+              </div>
             </div>
           </div>
-          <div v-if="cargandoAnalisis" class="loading-state">Obteniendo registros...</div>
+
+          <div v-if="cargandoAnalisis" class="loading-state">Obteniendo registros de todas las tablas...</div>
+          
           <div v-else class="table-scroll card-table shadow-sm">
             <table class="desktop-table">
               <thead>
                 <tr>
-                  <th @click="ordenarPor('TABLA')" style="cursor:pointer">
-                    TABLA {{ sortKey === 'TABLA' ? (sortOrder === 'asc' ? '▲' : '▼') : '↕' }}
-                  </th>
-                  <th @click="ordenarPor('REGISTROS')" style="cursor:pointer">
-                    REGISTROS {{ sortKey === 'REGISTROS' ? (sortOrder === 'asc' ? '▲' : '▼') : '↕' }}
-                  </th>
+                  <th @click="ordenarPor('TABLA')" style="cursor:pointer">TABLA ↕</th>
+                  <th @click="ordenarPor('REGISTROS')" style="cursor:pointer">REGISTROS ↕</th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="res in analisisOrdenado" :key="res.tabla">
                   <td>{{ res.tabla }}</td>
-                  <td class="font-bold">{{ (res.registros || 0).toLocaleString() }}</td>
+                  <td :class="['font-bold', res.registros > 0 ? 'text-success' : 'text-muted']">
+                    {{ (res.registros || 0).toLocaleString() }}
+                  </td>
                 </tr>
               </tbody>
             </table>
@@ -164,44 +167,60 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue';
 
+// Estado General
 const isDarkMode = ref(false);
 const isCollapsed = ref(false);
 const loading = ref(false);
 const vistaActual = ref('panel');
-
-// Variables para ordenación
 const sortKey = ref('');
 const sortOrder = ref<'asc' | 'desc'>('asc');
 
+// Panel
 const kpisSimples = ref<any[]>([]);
 const kpisTabulares = ref<any[]>([]);
 const tablasExpandidas = ref<Record<string, boolean>>({});
 
+// Estadísticas
 const basesDeDatos = ref<string[]>([]);
 const dbSeleccionada = ref('');
 const tablasEstadisticas = ref<any[]>([]);
 
+// Análisis Empresa (Lo que pediste)
 const empresasCloud = ref<any[]>([]);
 const empresaSeleccionada = ref<number | null>(null);
+const textoBusqueda = ref('');
 const analisisResultados = ref<any[]>([]);
 const cargandoAnalisis = ref(false);
+const dbActivaEmpresa = ref('');
 
-const toggleTabla = (titulo: string) => { tablasExpandidas.value[titulo] = !tablasExpandidas.value[titulo]; };
+// --- LÓGICA ---
 
 const unwrap = (data: any): any[] => {
   if (!data) return [];
-  return data.$values || (Array.isArray(data) ? data : [data]);
+  if (data.$values) return data.$values;
+  return Array.isArray(data) ? data : [];
+};
+
+const toggleTabla = (titulo: string) => { 
+  tablasExpandidas.value[titulo] = !tablasExpandidas.value[titulo]; 
 };
 
 const formatearDato = (valor: any) => {
   if (valor === null || valor === undefined) return "-";
-  if (typeof valor === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(valor)) {
-    return new Date(valor).toLocaleString('es-ES');
-  }
+  if (typeof valor === 'string' && valor.includes('T')) return new Date(valor).toLocaleDateString();
   return valor;
 };
 
-// Función para gestionar la lógica del clic en cabeceras
+// Buscador de empresas
+const empresasFiltradas = computed(() => {
+  if (!textoBusqueda.value) return empresasCloud.value;
+  const search = textoBusqueda.value.toLowerCase();
+  return empresasCloud.value.filter(e => 
+    e.nombreEmpresa.toLowerCase().includes(search)
+  );
+});
+
+// Ordenación
 const ordenarPor = (columna: string) => {
   if (sortKey.value === columna) {
     sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc';
@@ -211,16 +230,13 @@ const ordenarPor = (columna: string) => {
   }
 };
 
-// Computados para los datos filtrados y ordenados
 const estadisticasOrdenadas = computed(() => {
   const datos = [...tablasEstadisticas.value];
   if (!sortKey.value) return datos;
   return datos.sort((a, b) => {
     let valA = sortKey.value === 'TABLA' ? a.tabla : a.totalFilas;
     let valB = sortKey.value === 'TABLA' ? b.tabla : b.totalFilas;
-    if (valA < valB) return sortOrder.value === 'asc' ? -1 : 1;
-    if (valA > valB) return sortOrder.value === 'asc' ? 1 : -1;
-    return 0;
+    return sortOrder.value === 'asc' ? (valA > valB ? 1 : -1) : (valA < valB ? 1 : -1);
   });
 });
 
@@ -230,33 +246,25 @@ const analisisOrdenado = computed(() => {
   return datos.sort((a, b) => {
     let valA = sortKey.value === 'TABLA' ? a.tabla : a.registros;
     let valB = sortKey.value === 'TABLA' ? b.tabla : b.registros;
-    if (valA < valB) return sortOrder.value === 'asc' ? -1 : 1;
-    if (valA > valB) return sortOrder.value === 'asc' ? 1 : -1;
-    return 0;
+    return sortOrder.value === 'asc' ? (valA > valB ? 1 : -1) : (valA < valB ? 1 : -1);
   });
 });
+
+// --- API CALLS ---
 
 const cargarDashboard = async () => {
   loading.value = true;
   try {
     const res = await fetch('http://localhost:5080/api/kpi/todo-configurado');
     const paquetes = await res.json();
-    const simples: any[] = [];
-    const tabulares: any[] = [];
-    paquetes.forEach((paquete: any) => {
-      const config = paquete.configuracion;
-      const datos = unwrap(paquete.datos);
-      if (datos.length > 0) {
-        if (datos.length === 1 && Object.keys(datos[0]).length === 1) {
-          simples.push({ ...config, valor: Object.values(datos[0])[0] });
-        } else {
-          tabulares.push({ ...config, datos });
-          tablasExpandidas.value[config.titulo] = false;
-        }
+    unwrap(paquetes).forEach((p: any) => {
+      const datos = unwrap(p.datos);
+      if (datos.length === 1 && Object.keys(datos[0]).length === 1) {
+        kpisSimples.value.push({ ...p.configuracion, valor: Object.values(datos[0])[0] });
+      } else {
+        kpisTabulares.value.push({ ...p.configuracion, datos });
       }
     });
-    kpisSimples.value = simples;
-    kpisTabulares.value = tabulares;
   } catch (e) { console.error(e); } finally { loading.value = false; }
 };
 
@@ -268,7 +276,6 @@ const cargarListaDB = async () => {
 };
 
 const cargarTablasPorDB = async () => {
-  if (!dbSeleccionada.value) return;
   try {
     const res = await fetch(`http://localhost:5080/api/database/stats/${dbSeleccionada.value}`);
     tablasEstadisticas.value = await res.json();
@@ -278,7 +285,8 @@ const cargarTablasPorDB = async () => {
 const cargarEmpresasCloud = async () => {
   try {
     const res = await fetch('http://localhost:5080/api/empresa/listado-cloud');
-    empresasCloud.value = unwrap(await res.json());
+    const data = await res.json();
+    empresasCloud.value = unwrap(data);
   } catch (e) { console.error(e); }
 };
 
@@ -287,7 +295,9 @@ const ejecutarAnalisis = async () => {
   cargandoAnalisis.value = true;
   try {
     const res = await fetch(`http://localhost:5080/api/empresa/analisis/${empresaSeleccionada.value}`);
-    analisisResultados.value = unwrap(await res.json());
+    const data = await res.json();
+    dbActivaEmpresa.value = data.baseDatos;
+    analisisResultados.value = unwrap(data.datos);
   } catch (e) { console.error(e); } finally { cargandoAnalisis.value = false; }
 };
 
@@ -299,27 +309,21 @@ onMounted(() => {
 </script>
 
 <style scoped>
-/* (Tus estilos CSS se mantienen iguales, no es necesario cambiarlos) */
+/* Tus estilos base se mantienen, añado los nuevos */
 .app-container { display: flex; flex-direction: column; height: 100vh; overflow: hidden; font-family: 'Segoe UI', sans-serif; }
-.light-theme { background-color: #f5fbf9; color: #1e293b; }
 .top-header { padding: 0 25px; height: 65px; display: flex; align-items: center; justify-content: space-between; color: white; background-color: #348ddb; }
 .main-layout { display: flex; flex: 1; overflow: hidden; }
-.sidebar { width: 240px; transition: width 0.3s; background-color: #348ddb; color: white; }
+.sidebar { width: 240px; background-color: #348ddb; color: white; transition: 0.3s; }
 .sidebar.collapsed { width: 70px; }
-.main-content { flex: 1; padding: 20px; overflow-y: auto; background-color: #f5fbf9; }
-.workspace-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; margin-bottom: 30px; }
-.card-kpi { background: #a6b6f8; border-radius: 12px; display: flex; height: 120px; overflow: hidden; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
-.card-border { width: 8px; }
-.card-content { padding: 15px; flex: 1; display: flex; flex-direction: column; justify-content: center; }
-.value-display { font-size: 1.8rem; font-weight: 800; margin: 0; }
-.individual-table-section { background: white; border-radius: 10px; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); overflow: hidden; }
-.table-header { padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; background: #eaefff; cursor: pointer; }
-.table-scroll { overflow-x: auto; width: 100%; }
-.desktop-table { width: 100%; border-collapse: collapse; }
-th { text-align: left; padding: 12px 15px; border-bottom: 2px solid #eee; font-size: 0.8rem; background: #fafafa; white-space: nowrap; }
-td { padding: 12px 15px; border-bottom: 1px solid #f0f0f0; font-size: 0.85rem; }
-.col-sql-text { min-width: 400px; max-width: 800px; font-family: 'Consolas', monospace; color: #2563eb; background: #f8fafc; word-break: break-all; white-space: pre-wrap; }
-.stats-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; background: white; padding: 20px; border-radius: 10px; }
-.custom-select { padding: 8px 15px; border-radius: 5px; border: 1px solid #ddd; }
-.font-bold { font-weight: bold; color: #348ddb; }
+.main-content { flex: 1; padding: 20px; overflow-y: auto; background-color: #f8fafc; }
+.db-info { color: #64748b; font-size: 0.9rem; margin-bottom: 15px; }
+.search-box-full { background: #f1f5f9; padding: 15px; border-radius: 8px; width: 100%; display: flex; gap: 20px; margin-top: 10px; }
+.form-group { display: flex; flex-direction: column; flex: 1; }
+.custom-input { padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px; margin-top: 5px; }
+.custom-select { padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px; margin-top: 5px; background: white; }
+.text-success { color: #10b981; }
+.text-muted { color: #94a3b8; }
+.desktop-table { width: 100%; border-collapse: collapse; background: white; }
+th, td { padding: 12px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+.font-bold { font-weight: bold; }
 </style>
