@@ -96,20 +96,24 @@
             </div>
           </div>
           <div class="table-scroll card-table shadow-sm">
-            <table class="desktop-table">
-              <thead>
-                <tr>
-                  <th @click="ordenarPor('TABLA')" style="cursor:pointer">TABLA {{ sortKey === 'TABLA' ? (sortOrder === 'asc' ? '▲' : '▼') : '↕' }}</th>
-                  <th @click="ordenarPor('FILAS')" style="cursor:pointer">TOTAL FILAS {{ sortKey === 'FILAS' ? (sortOrder === 'asc' ? '▲' : '▼') : '↕' }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="item in estadisticasOrdenadas" :key="item.tabla">
-                  <td>{{ item.tabla }}</td>
-                  <td class="font-bold">{{ (item.totalFilas || 0).toLocaleString() }}</td>
-                </tr>
-              </tbody>
-            </table>
+           <table class="desktop-table">
+  <thead>
+    <tr>
+      <th @click="ordenarPor('TABLA')" style="cursor:pointer">TABLA ↕</th>
+      <th @click="ordenarPor('FILAS')" style="cursor:pointer">TOTAL FILAS ↕</th>
+      <th @click="ordenarPor('ACTIVOS')" style="cursor:pointer">ACTIVOS ↕</th>
+      <th @click="ordenarPor('ELIMINADOS')" style="cursor:pointer">ELIMINADOS ↕</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr v-for="item in estadisticasOrdenadas" :key="item.tabla">
+      <td>{{ item.tabla }}</td>
+      <td class="font-bold">{{ (item.totalFilas || 0).toLocaleString() }}</td>
+      <td class="text-success font-bold">{{ (item.activos || 0).toLocaleString() }}</td>
+      <td class="text-danger font-bold">{{ (item.eliminados || 0).toLocaleString() }}</td>
+    </tr>
+  </tbody>
+</table>
           </div>
         </div>
 
@@ -141,22 +145,26 @@
           <div v-if="cargandoAnalisis" class="loading-state">Obteniendo registros de todas las tablas...</div>
           
           <div v-else class="table-scroll card-table shadow-sm">
-            <table class="desktop-table">
-              <thead>
-                <tr>
-                  <th @click="ordenarPor('TABLA')" style="cursor:pointer">TABLA ↕</th>
-                  <th @click="ordenarPor('REGISTROS')" style="cursor:pointer">REGISTROS ↕</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="res in analisisOrdenado" :key="res.tabla">
-                  <td>{{ res.tabla }}</td>
-                  <td :class="['font-bold', res.registros > 0 ? 'text-success' : 'text-muted']">
-                    {{ (res.registros || 0).toLocaleString() }}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+           <table class="desktop-table">
+  <thead>
+    <tr>
+      <th @click="ordenarPor('TABLA')" style="cursor:pointer">TABLA ↕</th>
+      <th @click="ordenarPor('registrosBD')" style="cursor:pointer">REGISTROS (BD) ↕</th>
+      <th @click="ordenarPor('activos')" style="cursor:pointer">ACTIVOS ↕</th>
+      <th @click="ordenarPor('eliminados')" style="cursor:pointer">ELIMINADOS ↕</th>
+      <th @click="ordenarPor('totalEmpresa')" style="cursor:pointer">TOTAL (EMPRESA) ↕</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr v-for="res in analisisOrdenado" :key="res.tabla">
+      <td>{{ res.tabla }}</td>
+      <td class="font-bold">{{ (res.registrosBD || 0).toLocaleString() }}</td>
+      <td class="text-success font-bold">{{ (res.activos || 0).toLocaleString() }}</td>
+      <td class="text-danger font-bold">{{ (res.eliminados || 0).toLocaleString() }}</td>
+      <td class="text-primary font-bold">{{ (res.totalEmpresa || 0).toLocaleString() }}</td>
+    </tr>
+  </tbody>
+</table>
           </div>
         </div>
       </main>
@@ -234,8 +242,13 @@ const estadisticasOrdenadas = computed(() => {
   const datos = [...tablasEstadisticas.value];
   if (!sortKey.value) return datos;
   return datos.sort((a, b) => {
-    let valA = sortKey.value === 'TABLA' ? a.tabla : a.totalFilas;
-    let valB = sortKey.value === 'TABLA' ? b.tabla : b.totalFilas;
+    let valA, valB;
+    // Mapeamos el nombre de la columna con la propiedad del objeto
+    if (sortKey.value === 'TABLA') { valA = a.tabla; valB = b.tabla; }
+    else if (sortKey.value === 'FILAS') { valA = a.totalFilas; valB = b.totalFilas; }
+    else if (sortKey.value === 'ACTIVOS') { valA = a.activos; valB = b.activos; }
+    else if (sortKey.value === 'ELIMINADOS') { valA = a.eliminados; valB = b.eliminados; }
+    
     return sortOrder.value === 'asc' ? (valA > valB ? 1 : -1) : (valA < valB ? 1 : -1);
   });
 });
@@ -325,5 +338,8 @@ onMounted(() => {
 .text-muted { color: #94a3b8; }
 .desktop-table { width: 100%; border-collapse: collapse; background: white; }
 th, td { padding: 12px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+.font-bold { font-weight: bold; }
+.text-danger { color: #ef4444; } /* Rojo */
+.text-primary { color: #348ddb; } /* Azul */
 .font-bold { font-weight: bold; }
 </style>
