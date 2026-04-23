@@ -72,48 +72,41 @@ public class EmpresaController : ControllerBase {
                     }
                 }
 
-                // 4. Bucle de conteo
                 foreach (var tabla in tablas) {
                     try {
-                        // CONTEO 1: Total absoluto de la tabla en esta BD (REGISTROS BD)
-                        long totalBD = 0;
-                        using (var cmd1 = new SqlCommand($"SELECT COUNT(*) FROM [{tabla}]", conn)) {
-                            totalBD = Convert.ToInt64(await cmd1.ExecuteScalarAsync());
-                        }
-
-                        // CONTEO 2: Datos específicos de la empresa seleccionada
-                        // Usamos Id_Empresa (con guion bajo) que es como se llama en tu BD
-                        int totalE = 0, act = 0, elim = 0;
+                        // Consultamos activos y eliminados específicos para la empresa seleccionada
+                        // Usamos Id_Empresa (con guion bajo)
                         string sqlE = $@"
-                        SELECT 
-                            COUNT(*) as TotalE,
-                            SUM(CASE WHEN BorradoLogico = 1 THEN 1 ELSE 0 END) as Elim,
-                            SUM(CASE WHEN BorradoLogico = 0 OR BorradoLogico IS NULL THEN 1 ELSE 0 END) as Act
-                        FROM [{tabla}] 
-                        WHERE Id_Empresa = @Id";
+            IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('[{tabla}]') AND name = 'BorradoLogico')
+            BEGIN
+                SELECT 
+                    COUNT(*) as TotalE,
+                    COALESCE(SUM(CASE WHEN BorradoLogico = 1 THEN 1 ELSE 0 END), 0) as Elim,
+                    COALESCE(SUM(CASE WHEN BorradoLogico = 0 OR BorradoLogico IS NULL THEN 1 ELSE 0 END), 0) as Act
+                FROM [{tabla}] 
+                WHERE Id_Empresa = @Id
+            END
+            ELSE
+            BEGIN
+                SELECT COUNT(*) as TotalE, 0 as Elim, COUNT(*) as Act 
+                FROM [{tabla}] 
+                WHERE Id_Empresa = @Id
+            END";
 
-                        using (var cmd2 = new SqlCommand(sqlE, conn)) {
-                            cmd2.Parameters.AddWithValue("@Id", id);
-                            using (var rdrE = await cmd2.ExecuteReaderAsync()) {
+                        using (var cmdE = new SqlCommand(sqlE, conn)) {
+                            cmdE.Parameters.AddWithValue("@Id", id);
+                            using (var rdrE = await cmdE.ExecuteReaderAsync()) {
                                 if (await rdrE.ReadAsync()) {
-                                    totalE = rdrE["TotalE"] != DBNull.Value ? Convert.ToInt32(rdrE["TotalE"]) : 0;
-                                    elim = rdrE["Elim"] != DBNull.Value ? Convert.ToInt32(rdrE["Elim"]) : 0;
-                                    act = rdrE["Act"] != DBNull.Value ? Convert.ToInt32(rdrE["Act"]) : 0;
+                                    resultados.Add(new {
+                                        tabla = tabla,
+                                        activos = Convert.ToInt64(rdrE["Act"]),
+                                        eliminados = Convert.ToInt64(rdrE["Elim"]),
+                                        totalEmpresa = Convert.ToInt64(rdrE["TotalE"])
+                                    });
                                 }
                             }
                         }
-
-                        resultados.Add(new {
-                            tabla = tabla,
-                            registrosBD = totalBD,
-                            totalEmpresa = totalE,
-                            activos = act,
-                            eliminados = elim
-                        });
-                    } catch {
-                        // Si una tabla falla (ej. no tiene BorradoLogico), intentamos al menos traer el total
-                        continue;
-                    }
+                    } catch { continue; }
                 }
                 return Ok(new { baseDatos = baseActiva, datos = resultados });
             }

@@ -28,22 +28,50 @@ namespace ALOControlEstadistica.Controllers {
         [HttpGet("stats/{dbName}")]
         public async Task<IActionResult> GetTableStats(string dbName) {
             var stats = new List<object>();
-            try {
-                using (var conn = new SqlConnection(_connectionString)) {
-                    await conn.OpenAsync();
-                    await conn.ChangeDatabaseAsync(dbName);
-                    var query = @"SELECT t.name, SUM(p.rows) FROM sys.tables t 
-                                INNER JOIN sys.partitions p ON t.object_id = p.object_id 
-                                WHERE p.index_id IN (0,1) GROUP BY t.name";
-                    using (var cmd = new SqlCommand(query, conn))
-                    using (var reader = await cmd.ExecuteReaderAsync()) {
-                        while (await reader.ReadAsync()) {
-                            stats.Add(new { tabla = reader.GetString(0), totalFilas = reader.GetInt64(1) });
-                        }
-                    }
+            using (var conn = new SqlConnection(_connectionString)) {
+                await conn.OpenAsync();
+                await conn.ChangeDatabaseAsync(dbName);
+
+                var tablas = new List<string>();
+                using (var cmd = new SqlCommand("SELECT name FROM sys.tables", conn))
+                using (var rdr = await cmd.ExecuteReaderAsync()) {
+                    while (await rdr.ReadAsync()) tablas.Add(rdr["name"].ToString());
                 }
-                return Ok(stats);
-            } catch (Exception ex) { return BadRequest(ex.Message); }
+
+                foreach (var tabla in tablas) {
+                    try {
+                        // Usamos COALESCE para que si el SUM es NULL, devuelva 0 directamente desde SQL
+                        string sql = $@"
+            IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('[{tabla}]') AND name = 'BorradoLogico')
+            BEGIN
+                SELECT 
+                    COUNT(*) as Total,
+                    COALESCE(SUM(CASE WHEN BorradoLogico = 1 THEN 1 ELSE 0 END), 0) as Elim,
+                    COALESCE(SUM(CASE WHEN BorradoLogico = 0 OR BorradoLogico IS NULL THEN 1 ELSE 0 END), 0) as Act
+                FROM [{tabla}]
+            END
+            ELSE
+            BEGIN
+                SELECT COUNT(*) as Total, 0 as Elim, COUNT(*) as Act FROM [{tabla}]
+            END";
+
+                        using (var cmd = new SqlCommand(sql, conn)) {
+                            using (var rdr = await cmd.ExecuteReaderAsync()) {
+                                if (await rdr.ReadAsync()) {
+                                    // Usamos Convert.ToInt64 para ser compatibles con cualquier tamaño de tabla
+                                    stats.Add(new {
+                                        tabla = tabla,
+                                        totalFilas = Convert.ToInt64(rdr["Total"]),
+                                        activos = Convert.ToInt64(rdr["Act"]),
+                                        eliminados = Convert.ToInt64(rdr["Elim"])
+                                    });
+                                }
+                            }
+                        }
+                    } catch { continue; }
+                }
+            }
+            return Ok(stats);
         }
         [HttpGet("empresas")]
         public async Task<IActionResult> GetEmpresas() {

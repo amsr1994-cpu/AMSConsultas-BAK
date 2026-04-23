@@ -32,34 +32,40 @@ namespace ALOControlEstadistica.Controllers {
                 await conn.OpenAsync();
                 await conn.ChangeDatabaseAsync(dbName);
 
-                // 1. Obtenemos todas las tablas de la BD seleccionada
                 var tablas = new List<string>();
                 using (var cmd = new SqlCommand("SELECT name FROM sys.tables", conn))
                 using (var rdr = await cmd.ExecuteReaderAsync()) {
                     while (await rdr.ReadAsync()) tablas.Add(rdr["name"].ToString());
                 }
 
-                // 2. Analizamos cada tabla
                 foreach (var tabla in tablas) {
                     try {
-                        // Consultamos totales, activos y eliminados globales de la tabla
+                        // Usamos COALESCE para que si el SUM es NULL, devuelva 0 directamente desde SQL
                         string sql = $@"
-                    SELECT 
-                        COUNT(*) as Total,
-                        SUM(CASE WHEN c.name IS NOT NULL AND BorradoLogico = 0 THEN 1 ELSE 0 END) as Activos,
-                        SUM(CASE WHEN c.name IS NOT NULL AND BorradoLogico = 1 THEN 1 ELSE 0 END) as Eliminados
-                    FROM [{tabla}] t
-                    LEFT JOIN sys.columns c ON c.object_id = OBJECT_ID('{tabla}') AND c.name = 'BorradoLogico'";
+            IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('[{tabla}]') AND name = 'BorradoLogico')
+            BEGIN
+                SELECT 
+                    COUNT(*) as Total,
+                    COALESCE(SUM(CASE WHEN BorradoLogico = 1 THEN 1 ELSE 0 END), 0) as Elim,
+                    COALESCE(SUM(CASE WHEN BorradoLogico = 0 OR BorradoLogico IS NULL THEN 1 ELSE 0 END), 0) as Act
+                FROM [{tabla}]
+            END
+            ELSE
+            BEGIN
+                SELECT COUNT(*) as Total, 0 as Elim, COUNT(*) as Act FROM [{tabla}]
+            END";
 
-                        using (var cmd = new SqlCommand(sql, conn))
-                        using (var rdr = await cmd.ExecuteReaderAsync()) {
-                            if (await rdr.ReadAsync()) {
-                                stats.Add(new {
-                                    tabla = tabla,
-                                    totalFilas = Convert.ToInt64(rdr["Total"]),
-                                    activos = rdr["Activos"] != DBNull.Value ? Convert.ToInt32(rdr["Activos"]) : 0,
-                                    eliminados = rdr["Eliminados"] != DBNull.Value ? Convert.ToInt32(rdr["Eliminados"]) : 0
-                                });
+                        using (var cmd = new SqlCommand(sql, conn)) {
+                            using (var rdr = await cmd.ExecuteReaderAsync()) {
+                                if (await rdr.ReadAsync()) {
+                                    // Usamos Convert.ToInt64 para ser compatibles con cualquier tamaño de tabla
+                                    stats.Add(new {
+                                        tabla = tabla,
+                                        totalFilas = Convert.ToInt64(rdr["Total"]),
+                                        activos = Convert.ToInt64(rdr["Act"]),
+                                        eliminados = Convert.ToInt64(rdr["Elim"])
+                                    });
+                                }
                             }
                         }
                     } catch { continue; }

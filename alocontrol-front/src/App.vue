@@ -149,7 +149,6 @@
   <thead>
     <tr>
       <th @click="ordenarPor('TABLA')" style="cursor:pointer">TABLA ↕</th>
-      <th @click="ordenarPor('registrosBD')" style="cursor:pointer">REGISTROS (BD) ↕</th>
       <th @click="ordenarPor('activos')" style="cursor:pointer">ACTIVOS ↕</th>
       <th @click="ordenarPor('eliminados')" style="cursor:pointer">ELIMINADOS ↕</th>
       <th @click="ordenarPor('totalEmpresa')" style="cursor:pointer">TOTAL (EMPRESA) ↕</th>
@@ -158,7 +157,6 @@
   <tbody>
     <tr v-for="res in analisisOrdenado" :key="res.tabla">
       <td>{{ res.tabla }}</td>
-      <td class="font-bold">{{ (res.registrosBD || 0).toLocaleString() }}</td>
       <td class="text-success font-bold">{{ (res.activos || 0).toLocaleString() }}</td>
       <td class="text-danger font-bold">{{ (res.eliminados || 0).toLocaleString() }}</td>
       <td class="text-primary font-bold">{{ (res.totalEmpresa || 0).toLocaleString() }}</td>
