@@ -96,24 +96,30 @@
             </div>
           </div>
           <div class="table-scroll card-table shadow-sm">
-           <table class="desktop-table">
-  <thead>
-    <tr>
-      <th @click="ordenarPor('TABLA')" style="cursor:pointer">TABLA ↕</th>
-      <th @click="ordenarPor('FILAS')" style="cursor:pointer">TOTAL FILAS ↕</th>
-      <th @click="ordenarPor('ACTIVOS')" style="cursor:pointer">ACTIVOS ↕</th>
-      <th @click="ordenarPor('ELIMINADOS')" style="cursor:pointer">ELIMINADOS ↕</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr v-for="item in estadisticasOrdenadas" :key="item.tabla">
-      <td>{{ item.tabla }}</td>
-      <td class="font-bold">{{ (item.totalFilas || 0).toLocaleString() }}</td>
-      <td class="text-success font-bold">{{ (item.activos || 0).toLocaleString() }}</td>
-      <td class="text-danger font-bold">{{ (item.eliminados || 0).toLocaleString() }}</td>
-    </tr>
-  </tbody>
-</table>
+            <table class="desktop-table">
+              <thead>
+                <tr>
+                  <th @click="ordenarPor('TABLA')" style="cursor:pointer">TABLA ↕</th>
+                  <th @click="ordenarPor('FILAS')" style="cursor:pointer">TOTAL FILAS ↕</th>
+                  <th @click="ordenarPor('ACTIVOS')" style="cursor:pointer">ACTIVOS ↕</th>
+                  <th @click="ordenarPor('ELIMINADOS')" style="cursor:pointer">ELIMINADOS ↕</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="item in estadisticasOrdenadas" :key="item.tabla">
+                  <td>{{ item.tabla }}</td>
+                  <td class="font-bold">{{ (item.totalFilas || 0).toLocaleString() }}</td>
+                  <td class="text-success font-bold">
+                    {{ (item.activos || 0).toLocaleString() }} 
+                    <span class="text-muted" style="font-size: 0.8em;">({{ calcularPorcentaje(item.activos, item.totalFilas) }})</span>
+                  </td>
+                  <td class="text-danger font-bold">
+                    {{ (item.eliminados || 0).toLocaleString() }}
+                    <span class="text-muted" style="font-size: 0.8em;">({{ calcularPorcentaje(item.eliminados, item.totalFilas) }})</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
 
@@ -123,13 +129,11 @@
             <p v-if="dbActivaEmpresa" class="db-info">
               Consultando en origen de datos: <strong>{{ dbActivaEmpresa }}</strong>
             </p>
-            
             <div class="search-box-full">
               <div class="form-group">
                 <label>1. Filtrar nombre:</label>
                 <input type="text" v-model="textoBusqueda" placeholder="Buscar empresa..." class="custom-input" />
               </div>
-              
               <div class="form-group">
                 <label>2. Seleccionar de la lista:</label>
                 <select v-model="empresaSeleccionada" @change="ejecutarAnalisis" class="custom-select w-100">
@@ -145,24 +149,30 @@
           <div v-if="cargandoAnalisis" class="loading-state">Obteniendo registros de todas las tablas...</div>
           
           <div v-else class="table-scroll card-table shadow-sm">
-           <table class="desktop-table">
-  <thead>
-    <tr>
-      <th @click="ordenarPor('TABLA')" style="cursor:pointer">TABLA ↕</th>
-      <th @click="ordenarPor('activos')" style="cursor:pointer">ACTIVOS ↕</th>
-      <th @click="ordenarPor('eliminados')" style="cursor:pointer">ELIMINADOS ↕</th>
-      <th @click="ordenarPor('totalEmpresa')" style="cursor:pointer">TOTAL (EMPRESA) ↕</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr v-for="res in analisisOrdenado" :key="res.tabla">
-      <td>{{ res.tabla }}</td>
-      <td class="text-success font-bold">{{ (res.activos || 0).toLocaleString() }}</td>
-      <td class="text-danger font-bold">{{ (res.eliminados || 0).toLocaleString() }}</td>
-      <td class="text-primary font-bold">{{ (res.totalEmpresa || 0).toLocaleString() }}</td>
-    </tr>
-  </tbody>
-</table>
+            <table class="desktop-table">
+              <thead>
+                <tr>
+                  <th @click="ordenarPor('TABLA')" style="cursor:pointer">TABLA ↕</th>
+                  <th @click="ordenarPor('ACTIVOS')" style="cursor:pointer">ACTIVOS ↕</th>
+                  <th @click="ordenarPor('ELIMINADOS')" style="cursor:pointer">ELIMINADOS ↕</th>
+                  <th @click="ordenarPor('TOTAL')" style="cursor:pointer">TOTAL (EMPRESA) ↕</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="res in analisisOrdenado" :key="res.tabla">
+                  <td>{{ res.tabla }}</td>
+                  <td class="text-success font-bold">
+                    {{ (res.activos || 0).toLocaleString() }}
+                    <span class="text-muted" style="font-size: 0.8em;">({{ calcularPorcentaje(res.activos, res.totalEmpresa) }})</span>
+                  </td>
+                  <td class="text-danger font-bold">
+                    {{ (res.eliminados || 0).toLocaleString() }}
+                    <span class="text-muted" style="font-size: 0.8em;">({{ calcularPorcentaje(res.eliminados, res.totalEmpresa) }})</span>
+                  </td>
+                  <td class="text-primary font-bold">{{ (res.totalEmpresa || 0).toLocaleString() }}</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </main>
@@ -173,7 +183,7 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue';
 
-// Estado General
+// --- ESTADO ---
 const isDarkMode = ref(false);
 const isCollapsed = ref(false);
 const loading = ref(false);
@@ -181,17 +191,12 @@ const vistaActual = ref('panel');
 const sortKey = ref('');
 const sortOrder = ref<'asc' | 'desc'>('asc');
 
-// Panel
 const kpisSimples = ref<any[]>([]);
 const kpisTabulares = ref<any[]>([]);
 const tablasExpandidas = ref<Record<string, boolean>>({});
-
-// Estadísticas
 const basesDeDatos = ref<string[]>([]);
 const dbSeleccionada = ref('');
 const tablasEstadisticas = ref<any[]>([]);
-
-// Análisis Empresa (Lo que pediste)
 const empresasCloud = ref<any[]>([]);
 const empresaSeleccionada = ref<number | null>(null);
 const textoBusqueda = ref('');
@@ -199,8 +204,7 @@ const analisisResultados = ref<any[]>([]);
 const cargandoAnalisis = ref(false);
 const dbActivaEmpresa = ref('');
 
-// --- LÓGICA ---
-
+// --- FUNCIONES DE APOYO ---
 const unwrap = (data: any): any[] => {
   if (!data) return [];
   if (data.$values) return data.$values;
@@ -217,16 +221,18 @@ const formatearDato = (valor: any) => {
   return valor;
 };
 
-// Buscador de empresas
+const calcularPorcentaje = (parcial: number, total: number) => {
+  if (!total || total === 0) return '0%';
+  return `${((parcial / total) * 100).toFixed(1)}%`;
+};
+
+// --- COMPUTADAS (ORDENACIÓN Y FILTRADO) ---
 const empresasFiltradas = computed(() => {
   if (!textoBusqueda.value) return empresasCloud.value;
   const search = textoBusqueda.value.toLowerCase();
-  return empresasCloud.value.filter(e => 
-    e.nombreEmpresa.toLowerCase().includes(search)
-  );
+  return empresasCloud.value.filter(e => e.nombreEmpresa.toLowerCase().includes(search));
 });
 
-// Ordenación
 const ordenarPor = (columna: string) => {
   if (sortKey.value === columna) {
     sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc';
@@ -241,12 +247,10 @@ const estadisticasOrdenadas = computed(() => {
   if (!sortKey.value) return datos;
   return datos.sort((a, b) => {
     let valA, valB;
-    // Mapeamos el nombre de la columna con la propiedad del objeto
     if (sortKey.value === 'TABLA') { valA = a.tabla; valB = b.tabla; }
     else if (sortKey.value === 'FILAS') { valA = a.totalFilas; valB = b.totalFilas; }
     else if (sortKey.value === 'ACTIVOS') { valA = a.activos; valB = b.activos; }
     else if (sortKey.value === 'ELIMINADOS') { valA = a.eliminados; valB = b.eliminados; }
-    
     return sortOrder.value === 'asc' ? (valA > valB ? 1 : -1) : (valA < valB ? 1 : -1);
   });
 });
@@ -255,14 +259,16 @@ const analisisOrdenado = computed(() => {
   const datos = [...analisisResultados.value];
   if (!sortKey.value) return datos;
   return datos.sort((a, b) => {
-    let valA = sortKey.value === 'TABLA' ? a.tabla : a.registros;
-    let valB = sortKey.value === 'TABLA' ? b.tabla : b.registros;
+    let valA, valB;
+    if (sortKey.value === 'TABLA') { valA = a.tabla; valB = b.tabla; }
+    else if (sortKey.value === 'ACTIVOS') { valA = a.activos; valB = b.activos; }
+    else if (sortKey.value === 'ELIMINADOS') { valA = a.eliminados; valB = b.eliminados; }
+    else if (sortKey.value === 'TOTAL') { valA = a.totalEmpresa; valB = b.totalEmpresa; }
     return sortOrder.value === 'asc' ? (valA > valB ? 1 : -1) : (valA < valB ? 1 : -1);
   });
 });
 
-// --- API CALLS ---
-
+// --- LLAMADAS API ---
 const cargarDashboard = async () => {
   loading.value = true;
   try {
@@ -320,7 +326,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-/* Tus estilos base se mantienen, añado los nuevos */
 .app-container { display: flex; flex-direction: column; height: 100vh; overflow: hidden; font-family: 'Segoe UI', sans-serif; }
 .top-header { padding: 0 25px; height: 65px; display: flex; align-items: center; justify-content: space-between; color: white; background-color: #348ddb; }
 .main-layout { display: flex; flex: 1; overflow: hidden; }
@@ -333,11 +338,12 @@ onMounted(() => {
 .custom-input { padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px; margin-top: 5px; }
 .custom-select { padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px; margin-top: 5px; background: white; }
 .text-success { color: #10b981; }
-.text-muted { color: #94a3b8; }
-.desktop-table { width: 100%; border-collapse: collapse; background: white; }
+.text-danger { color: #ef4444; }
+.text-primary { color: #348ddb; }
+.text-muted { color: #94a3b8; margin-left: 4px; }
+.desktop-table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; }
 th, td { padding: 12px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+th { background-color: #f1f5f9; font-weight: 600; }
 .font-bold { font-weight: bold; }
-.text-danger { color: #ef4444; } /* Rojo */
-.text-primary { color: #348ddb; } /* Azul */
-.font-bold { font-weight: bold; }
+.shadow-sm { box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
 </style>
