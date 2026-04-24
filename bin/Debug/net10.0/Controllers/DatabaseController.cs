@@ -98,5 +98,39 @@ namespace ALOControlEstadistica.Controllers {
                 return BadRequest($"Error: {ex.Message}");
             }
         }
+        [HttpGet("size-stats")]
+        public async Task<IActionResult> GetDatabaseSizeStats() {
+            var resultados = new List<object>();
+            try {
+                using (var conn = new SqlConnection(_connectionString)) {
+                    await conn.OpenAsync();
+                    string query = @"
+                SELECT  
+                    d.name AS BaseDeDatos, 
+                    SUM(mf.size * 8 / 1024.0) AS TamañoTotal_MB, 
+                    SUM(CASE WHEN mf.type_desc = 'ROWS' THEN mf.size * 8 / 1024.0 ELSE 0 END) AS Datos_MB, 
+                    SUM(CASE WHEN mf.type_desc = 'LOG' THEN mf.size * 8 / 1024.0 ELSE 0 END) AS Log_MB, 
+                    SUM(mf.size * 8 / 1024.0 / 1024.0) AS TamañoTotal_GB 
+                FROM sys.master_files mf 
+                INNER JOIN sys.databases d ON mf.database_id = d.database_id 
+                GROUP BY d.name 
+                ORDER BY TamañoTotal_MB DESC";
+
+                    using (var cmd = new SqlCommand(query, conn))
+                    using (var reader = await cmd.ExecuteReaderAsync()) {
+                        while (await reader.ReadAsync()) {
+                            resultados.Add(new {
+                                baseDeDatos = reader["BaseDeDatos"].ToString(),
+                                tamañoTotal_MB = Convert.ToDouble(reader["TamañoTotal_MB"]),
+                                datos_MB = Convert.ToDouble(reader["Datos_MB"]),
+                                log_MB = Convert.ToDouble(reader["Log_MB"]),
+                                tamañoTotal_GB = Convert.ToDouble(reader["TamañoTotal_GB"])
+                            });
+                        }
+                    }
+                }
+                return Ok(resultados);
+            } catch (Exception ex) { return BadRequest(ex.Message); }
+        }
     }
 }

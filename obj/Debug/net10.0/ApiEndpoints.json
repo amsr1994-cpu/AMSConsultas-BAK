@@ -21,6 +21,16 @@
   },
   {
     "ContainingType": "ALOControlEstadistica.Controllers.DatabaseController",
+    "Method": "GetDatabaseSizeStats",
+    "RelativePath": "api/Database/size-stats",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "ALOControlEstadistica.Controllers.DatabaseController",
     "Method": "GetTableStats",
     "RelativePath": "api/Database/stats/{dbName}",
     "HttpMethod": "GET",

@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("ALOControlEstadistica")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+be17ff06f058d243d114222617c6bc56f10b6238")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+afb47876c87a0bcbc3c85624bda38011e4a7de2c")]
 [assembly: System.Reflection.AssemblyProductAttribute("ALOControlEstadistica")]
 [assembly: System.Reflection.AssemblyTitleAttribute("ALOControlEstadistica")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
