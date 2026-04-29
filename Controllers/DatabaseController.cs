@@ -5,7 +5,7 @@ namespace ALOControlEstadistica.Controllers {
     [ApiController]
     [Route("api/[controller]")]
     public class DatabaseController : ControllerBase {
-        private readonly string _connectionString = "Server=PROTOMK3;Database=master;Trusted_Connection=True;TrustServerCertificate=True;";
+        private readonly string _connectionString = "Server=192.168.1.131,1433;Database=master;User Id=sa;Password=Amsystem_12345;TrustServerCertificate=True;";
 
         // PANEL Y ESTADÍSTICAS (Base de datos Master)
         [HttpGet("list")]
@@ -98,33 +98,66 @@ namespace ALOControlEstadistica.Controllers {
                 return BadRequest($"Error: {ex.Message}");
             }
         }
+
         [HttpGet("size-stats")]
         public async Task<IActionResult> GetDatabaseSizeStats() {
             var resultados = new List<object>();
             try {
                 using (var conn = new SqlConnection(_connectionString)) {
                     await conn.OpenAsync();
+                    // Esta consulta es un poco más avanzada. Crea una tabla temporal, 
+                    // revisa el espacio libre de TODAS las BDs y luego cruza los datos con la tabla de Empresas.
                     string query = @"
-                SELECT  
-                    d.name AS BaseDeDatos, 
-                    SUM(mf.size * 8 / 1024.0) AS TamañoTotal_MB, 
-                    SUM(CASE WHEN mf.type_desc = 'ROWS' THEN mf.size * 8 / 1024.0 ELSE 0 END) AS Datos_MB, 
-                    SUM(CASE WHEN mf.type_desc = 'LOG' THEN mf.size * 8 / 1024.0 ELSE 0 END) AS Log_MB, 
-                    SUM(mf.size * 8 / 1024.0 / 1024.0) AS TamañoTotal_GB 
-                FROM sys.master_files mf 
-                INNER JOIN sys.databases d ON mf.database_id = d.database_id 
-                GROUP BY d.name 
-                ORDER BY TamañoTotal_MB DESC";
+    -- 1. Obligamos a la tabla temporal a usar la misma configuración de texto que el servidor
+    CREATE TABLE #DbStats (DbName NVARCHAR(128) COLLATE DATABASE_DEFAULT, FreeSpaceMB FLOAT);
+    
+    EXEC sp_MSforeachdb 'USE [?]; 
+    INSERT INTO #DbStats 
+    SELECT ''?'', SUM(size/128.0) - SUM(FILEPROPERTY(name, ''SpaceUsed'')/128.0) 
+    FROM sys.database_files;';
+
+    SELECT  
+        d.name AS BaseDeDatos, 
+        SUM(CASE WHEN mf.type_desc = 'ROWS' THEN mf.size * 8 / 1024.0 ELSE 0 END) AS Datos_MB, 
+        SUM(CASE WHEN mf.type_desc = 'LOG' THEN mf.size * 8 / 1024.0 ELSE 0 END) AS Log_MB, 
+        SUM(mf.size * 8 / 1024.0) AS TamañoTotal_MB, 
+        SUM(mf.size * 8 / 1024.0 / 1024.0) AS TamañoTotal_GB,
+        MAX(ISNULL(ds.FreeSpaceMB, 0)) / 1024.0 AS EspacioLibre_GB,
+        MAX(ISNULL(e.NumEmpresas, 0)) AS EmpresasPorBD
+    FROM sys.master_files mf 
+    INNER JOIN sys.databases d ON mf.database_id = d.database_id 
+    -- 2. Forzamos la misma intercalación en los cruces (JOIN)
+    LEFT JOIN #DbStats ds ON d.name COLLATE DATABASE_DEFAULT = ds.DbName COLLATE DATABASE_DEFAULT
+    LEFT JOIN (
+        SELECT BaseActiva COLLATE DATABASE_DEFAULT as BaseActiva, COUNT(*) as NumEmpresas 
+        FROM AMSYSTEMRegistroCloud.dbo.Empresas 
+        GROUP BY BaseActiva
+    ) e ON d.name COLLATE DATABASE_DEFAULT = e.BaseActiva
+    WHERE d.database_id > 4
+    GROUP BY d.name 
+    ORDER BY TamañoTotal_MB DESC;
+
+    DROP TABLE #DbStats;
+";
 
                     using (var cmd = new SqlCommand(query, conn))
                     using (var reader = await cmd.ExecuteReaderAsync()) {
                         while (await reader.ReadAsync()) {
+                            int numEmpresas = Convert.ToInt32(reader["EmpresasPorBD"]);
+                            double tamañoTotalGb = Convert.ToDouble(reader["TamañoTotal_GB"]);
+
+                            // Calculamos el peso por empresa (evitando dividir por 0)
+                            double pesoMedio = numEmpresas > 0 ? tamañoTotalGb / numEmpresas : 0;
+
                             resultados.Add(new {
                                 baseDeDatos = reader["BaseDeDatos"].ToString(),
-                                tamañoTotal_MB = Convert.ToDouble(reader["TamañoTotal_MB"]),
                                 datos_MB = Convert.ToDouble(reader["Datos_MB"]),
                                 log_MB = Convert.ToDouble(reader["Log_MB"]),
-                                tamañoTotal_GB = Convert.ToDouble(reader["TamañoTotal_GB"])
+                                tamañoTotal_MB = Convert.ToDouble(reader["TamañoTotal_MB"]),
+                                tamañoTotal_GB = tamañoTotalGb,
+                                espacioLibre_GB = Convert.ToDouble(reader["EspacioLibre_GB"]),
+                                empresasPorBD = numEmpresas,
+                                pesoPorEmpresa_GB = pesoMedio
                             });
                         }
                     }
