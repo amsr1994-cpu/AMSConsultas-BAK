@@ -99,7 +99,174 @@ namespace ALOControlEstadistica.Controllers {
             }
         }
 
-        [HttpGet("size-stats")]
+
+
+        // --------------------------------------------------------
+        // QUERIES DEL JEFE: ESTADO DE DISCOS Y VOLÚMENES
+        // --------------------------------------------------------
+
+        // QUERY 1: Resumen general de los discos
+        [HttpGet("disk-summary")]
+        public async Task<IActionResult> GetDiskSummary() {
+            var resultados = new List<object>();
+            try {
+                using (var conn = new SqlConnection(_connectionString)) {
+                    await conn.OpenAsync();
+                    string query = @"
+                        SELECT
+                            UPPER(LEFT(v.volume_mount_point,1)) AS drive_letter,
+                            MAX(v.total_bytes) AS total_bytes,
+                            MAX(v.available_bytes) AS free_bytes,
+                            CAST(MAX(v.total_bytes) / 1073741824.0 AS DECIMAL(18,2)) AS total_gb,
+                            CAST(MAX(v.available_bytes) / 1073741824.0 AS DECIMAL(18,2)) AS free_gb,
+                            CASE WHEN MAX(v.total_bytes) = 0 THEN NULL
+                                 ELSE ROUND(100.0 * CAST(MAX(v.available_bytes) AS DECIMAL(20,4)) / CAST(MAX(v.total_bytes) AS DECIMAL(20,4)), 2)
+                            END AS pct_free
+                        FROM sys.master_files mf
+                        CROSS APPLY sys.dm_os_volume_stats(mf.database_id, mf.file_id) v
+                        GROUP BY v.volume_mount_point;";
+
+                    using (var cmd = new SqlCommand(query, conn))
+                    using (var reader = await cmd.ExecuteReaderAsync()) {
+                        while (await reader.ReadAsync()) {
+                            resultados.Add(new {
+                                driveLetter = reader["drive_letter"].ToString(),
+                                totalBytes = Convert.ToInt64(reader["total_bytes"]),
+                                freeBytes = Convert.ToInt64(reader["free_bytes"]),
+                                totalGb = Convert.ToDouble(reader["total_gb"]),
+                                freeGb = Convert.ToDouble(reader["free_gb"]),
+                                pctFree = reader["pct_free"] != DBNull.Value ? Convert.ToDouble(reader["pct_free"]) : 0
+                            });
+                        }
+                    }
+                }
+                return Ok(resultados);
+            } catch (Exception ex) { return BadRequest(ex.Message); }
+        }
+
+        // QUERY 2: Tamaño de las Bases de Datos por Disco
+        [HttpGet("db-drive-sizes")]
+        public async Task<IActionResult> GetDbDriveSizes() {
+            var resultados = new List<object>();
+            try {
+                using (var conn = new SqlConnection(_connectionString)) {
+                    await conn.OpenAsync();
+                    string query = @"
+                        WITH drive_sizes AS (
+                            SELECT mf.database_id, DB_NAME(mf.database_id) AS database_name,
+                                UPPER(LEFT(mf.physical_name,1)) AS drive_letter, SUM(mf.size)/128.0 AS size_mb
+                            FROM sys.master_files mf
+                            GROUP BY mf.database_id, DB_NAME(mf.database_id), UPPER(LEFT(mf.physical_name,1))
+                        )
+                        SELECT database_name, 
+                            STRING_AGG(drive_letter, ',') WITHIN GROUP (ORDER BY drive_letter) AS drives,
+                            STRING_AGG(drive_letter + ': ' + CAST(ROUND(size_mb,2) AS VARCHAR(20)) + ' MB', '; ') WITHIN GROUP (ORDER BY drive_letter) AS drive_sizes,
+                            CAST(ROUND(SUM(size_mb),2) AS DECIMAL(18,2)) AS total_size_mb
+                        FROM drive_sizes GROUP BY database_name ORDER BY database_name;";
+
+                    using (var cmd = new SqlCommand(query, conn))
+                    using (var reader = await cmd.ExecuteReaderAsync()) {
+                        while (await reader.ReadAsync()) {
+                            resultados.Add(new {
+                                databaseName = reader["database_name"].ToString(),
+                                drives = reader["drives"].ToString(),
+                                driveSizes = reader["drive_sizes"].ToString(),
+                                totalSizeMb = Convert.ToDouble(reader["total_size_mb"])
+                            });
+                        }
+                    }
+                }
+                return Ok(resultados);
+            } catch (Exception ex) { return BadRequest(ex.Message); }
+        }
+
+        // QUERY 3: Vista combinada detallada (Tamaño BD + Espacio Libre)
+        [HttpGet("db-drive-details")]
+        public async Task<IActionResult> GetDbDriveDetails() {
+            var resultados = new List<object>();
+            try {
+                using (var conn = new SqlConnection(_connectionString)) {
+                    await conn.OpenAsync();
+                    string query = @"
+                        WITH drive_sizes AS (
+                            SELECT mf.database_id, DB_NAME(mf.database_id) AS database_name, UPPER(LEFT(mf.physical_name,1)) AS drive_letter, SUM(mf.size)/128.0 AS size_mb
+                            FROM sys.master_files mf GROUP BY mf.database_id, DB_NAME(mf.database_id), UPPER(LEFT(mf.physical_name,1))
+                        ), drive_free AS (
+                            SELECT DISTINCT UPPER(LEFT(vs.volume_mount_point,1)) AS drive_letter,
+                                vs.total_bytes / 1024.0 / 1024.0 AS total_mb, vs.available_bytes / 1024.0 / 1024.0 AS free_mb,
+                                (vs.available_bytes * 100.0 / vs.total_bytes) AS pct_free, (100.0 - (vs.available_bytes * 100.0 / vs.total_bytes)) AS pct_used
+                            FROM sys.master_files mf CROSS APPLY sys.dm_os_volume_stats(mf.database_id, mf.file_id) vs
+                        ), merged AS (
+                            SELECT ds.database_name, ds.drive_letter, ds.size_mb, df.total_mb, df.free_mb, df.pct_free, df.pct_used
+                            FROM drive_sizes ds LEFT JOIN drive_free df ON ds.drive_letter = df.drive_letter
+                        )
+                        SELECT database_name, STRING_AGG(drive_letter, ',') AS drives,
+                            STRING_AGG(drive_letter + ': ' + FORMAT(size_mb, 'N2') + ' MB', '; ') AS drive_sizes,
+                            CAST(ROUND(SUM(size_mb),2) AS DECIMAL(18,2)) AS total_size_mb,
+                            STRING_AGG(drive_letter + ': ' + FORMAT(free_mb, 'N2') + ' MB libres (' + FORMAT(pct_free, 'N2') + '% libre, ' + FORMAT(pct_used, 'N2') + '% usado)', '; ') AS free_space_by_drive
+                        FROM merged GROUP BY database_name ORDER BY database_name;";
+
+                    using (var cmd = new SqlCommand(query, conn))
+                    using (var reader = await cmd.ExecuteReaderAsync()) {
+                        while (await reader.ReadAsync()) {
+                            resultados.Add(new {
+                                databaseName = reader["database_name"].ToString(),
+                                drives = reader["drives"].ToString(),
+                                driveSizes = reader["drive_sizes"].ToString(),
+                                totalSizeMb = Convert.ToDouble(reader["total_size_mb"]),
+                                freeSpaceByDrive = reader["free_space_by_drive"].ToString()
+                            });
+                        }
+                    }
+                }
+                return Ok(resultados);
+            } catch (Exception ex) { return BadRequest(ex.Message); }
+        }
+
+        // QUERY 4: Estado de Salud (Ideal para tarjetas con colores: OK/ADVERTENCIA/CRÍTICO)
+        [HttpGet("disk-health")]
+        public async Task<IActionResult> GetDiskHealth() {
+            var resultados = new List<object>();
+            try {
+                using (var conn = new SqlConnection(_connectionString)) {
+                    await conn.OpenAsync();
+                    string query = @"
+                        WITH drive_free AS (
+                            SELECT DISTINCT UPPER(LEFT(vs.volume_mount_point,1)) AS drive_letter,
+                                vs.total_bytes / 1024.0 / 1024.0 AS total_mb, vs.available_bytes / 1024.0 / 1024.0 AS free_mb,
+                                (vs.available_bytes * 100.0 / vs.total_bytes) AS pct_free, (100.0 - (vs.available_bytes * 100.0 / vs.total_bytes)) AS pct_used
+                            FROM sys.master_files mf CROSS APPLY sys.dm_os_volume_stats(mf.database_id, mf.file_id) vs
+                        ), color_status AS (
+                            SELECT drive_letter, total_mb, free_mb, pct_free, pct_used,
+                                CASE WHEN pct_free >= 30 THEN 'OK' WHEN pct_free >= 10 THEN 'ADVERTENCIA' ELSE 'CRITICO' END AS status_color
+                            FROM drive_free
+                        )
+                        SELECT drive_letter AS Volumen, FORMAT(total_mb, 'N2') AS Total_MB, FORMAT(free_mb, 'N2') AS Libre_MB,
+                            FORMAT(pct_free, 'N2') AS Porcentaje_Libre, FORMAT(pct_used, 'N2') AS Porcentaje_Usado, status_color AS Estado
+                        FROM color_status ORDER BY drive_letter;";
+
+                    using (var cmd = new SqlCommand(query, conn))
+                    using (var reader = await cmd.ExecuteReaderAsync()) {
+                        while (await reader.ReadAsync()) {
+                            resultados.Add(new {
+                                volumen = reader["Volumen"].ToString(),
+                                totalMB = reader["Total_MB"].ToString(),
+                                libreMB = reader["Libre_MB"].ToString(),
+                                porcentajeLibre = reader["Porcentaje_Libre"].ToString(),
+                                porcentajeUsado = reader["Porcentaje_Usado"].ToString(),
+                                estado = reader["Estado"].ToString() // "OK", "ADVERTENCIA", "CRITICO"
+                            });
+                        }
+                    }
+                }
+                return Ok(resultados);
+            } catch (Exception ex) { return BadRequest(ex.Message); }
+        }
+    
+
+
+
+[HttpGet("size-stats")]
         public async Task<IActionResult> GetDatabaseSizeStats() {
             var resultados = new List<object>();
             try {
@@ -166,4 +333,5 @@ namespace ALOControlEstadistica.Controllers {
             } catch (Exception ex) { return BadRequest(ex.Message); }
         }
     }
-}
+    
+    }
