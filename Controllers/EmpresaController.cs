@@ -36,6 +36,40 @@ public class EmpresaController : ControllerBase {
         }
     }
 
+    [HttpGet("analisis-crecimiento/{id}")]
+    public async Task<IActionResult> GetAnalisisCrecimiento(int id) {
+        try {
+            var resultados = new List<object>();
+
+            using (SqlConnection conn = new SqlConnection(_connectionString)) {
+                await conn.OpenAsync();
+
+                // Consultamos el histórico que el Worker llena semanalmente en AMAuditoria
+                string sql = @"
+                    SELECT FechaRegistro, Categoria, Cantidad 
+                    FROM [AMAuditoria].[dbo].[HistorialCrecimientoNegocio] 
+                    WHERE IdEmpresa = @Id 
+                    ORDER BY FechaRegistro ASC";
+
+                using (SqlCommand cmd = new SqlCommand(sql, conn)) {
+                    cmd.Parameters.AddWithValue("@Id", id);
+                    using (var reader = await cmd.ExecuteReaderAsync()) {
+                        while (await reader.ReadAsync()) {
+                            resultados.Add(new {
+                                fecha = Convert.ToDateTime(reader["FechaRegistro"]).ToString("yyyy-MM-dd"),
+                                categoria = reader["Categoria"].ToString(),
+                                cantidad = Convert.ToInt32(reader["Cantidad"])
+                            });
+                        }
+                    }
+                }
+            }
+            return Ok(resultados);
+        } catch (Exception ex) {
+            return BadRequest(new { error = true, mensaje = ex.Message });
+        }
+    }
+
 
     [HttpGet("analisis/{id}")]
     public async Task<IActionResult> GetAnalisisEmpresa(int id) {
