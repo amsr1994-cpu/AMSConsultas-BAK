@@ -24,7 +24,7 @@ namespace ALOControlEstadistica.Services {
             FechaInicio AS Inicio, 
             FechaCaducidad AS Caducidad,
             IdEmpresa
-        FROM Empresas
+        FROM EstadosEmpresa
         ORDER BY FechaCreacion DESC
         OFFSET @skip ROWS FETCH NEXT @registros ROWS ONLY";
 
@@ -35,7 +35,7 @@ namespace ALOControlEstadistica.Services {
         SELECT 
             s.Descripcion AS EstadoNombre, 
             COUNT(e.IdEmpresa) AS Cantidad
-        FROM Empresas e
+        FROM EstadosEmpresa e
         INNER JOIN Empresas_Estados s ON e.IdEstado = s.IdEstado
         GROUP BY s.Descripcion";
 
@@ -55,7 +55,7 @@ namespace ALOControlEstadistica.Services {
 
         public async Task<object> ObtenerResumenEstadosAsync() {
             // Por ejemplo, para sacar totales de cuántas están activas/caducadas
-            string sql = "SELECT Estado, COUNT(*) as Total FROM Empresas GROUP BY Estado";
+            string sql = "SELECT Estado, COUNT(*) as Total FROM EstadosEmpresa GROUP BY Estado";
             return await _db.QueryAsync<object>(sql);
         }
     }
