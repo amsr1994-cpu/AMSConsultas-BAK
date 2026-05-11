@@ -144,9 +144,9 @@
     "ReturnTypes": []
   },
   {
-    "ContainingType": "ALOControlEstadistica.Controllers.KpiController",
+    "ContainingType": "ALOControlEstadistica.Controllers.PanelBBDDController",
     "Method": "GetConcurrencia",
-    "RelativePath": "api/Kpi/ConcurrenciaYBloqueos",
+    "RelativePath": "api/panel-bbdd/ConcurrenciaYBloqueos",
     "HttpMethod": "GET",
     "IsController": true,
     "Order": 0,
@@ -154,9 +154,9 @@
     "ReturnTypes": []
   },
   {
-    "ContainingType": "ALOControlEstadistica.Controllers.KpiController",
+    "ContainingType": "ALOControlEstadistica.Controllers.PanelBBDDController",
     "Method": "GetDisponibilidad",
-    "RelativePath": "api/Kpi/Disponibilidad",
+    "RelativePath": "api/panel-bbdd/Disponibilidad",
     "HttpMethod": "GET",
     "IsController": true,
     "Order": 0,
@@ -164,9 +164,9 @@
     "ReturnTypes": []
   },
   {
-    "ContainingType": "ALOControlEstadistica.Controllers.KpiController",
+    "ContainingType": "ALOControlEstadistica.Controllers.PanelBBDDController",
     "Method": "GetMantenimiento",
-    "RelativePath": "api/Kpi/MantenimientoYSaludDeLaBaseDeDatos",
+    "RelativePath": "api/panel-bbdd/MantenimientoYSaludDeLaBaseDeDatos",
     "HttpMethod": "GET",
     "IsController": true,
     "Order": 0,
@@ -174,9 +174,9 @@
     "ReturnTypes": []
   },
   {
-    "ContainingType": "ALOControlEstadistica.Controllers.KpiController",
+    "ContainingType": "ALOControlEstadistica.Controllers.PanelBBDDController",
     "Method": "GetQueryStore",
-    "RelativePath": "api/Kpi/QueryStore",
+    "RelativePath": "api/panel-bbdd/QueryStore",
     "HttpMethod": "GET",
     "IsController": true,
     "Order": 0,
@@ -184,9 +184,9 @@
     "ReturnTypes": []
   },
   {
-    "ContainingType": "ALOControlEstadistica.Controllers.KpiController",
+    "ContainingType": "ALOControlEstadistica.Controllers.PanelBBDDController",
     "Method": "GetRendimientoConsultas",
-    "RelativePath": "api/Kpi/RendimientoConsultas",
+    "RelativePath": "api/panel-bbdd/RendimientoConsultas",
     "HttpMethod": "GET",
     "IsController": true,
     "Order": 0,
@@ -194,9 +194,9 @@
     "ReturnTypes": []
   },
   {
-    "ContainingType": "ALOControlEstadistica.Controllers.KpiController",
+    "ContainingType": "ALOControlEstadistica.Controllers.PanelBBDDController",
     "Method": "GetRendimientoDisco",
-    "RelativePath": "api/Kpi/RendimientoDiscoIO",
+    "RelativePath": "api/panel-bbdd/RendimientoDiscoIO",
     "HttpMethod": "GET",
     "IsController": true,
     "Order": 0,
@@ -204,9 +204,9 @@
     "ReturnTypes": []
   },
   {
-    "ContainingType": "ALOControlEstadistica.Controllers.KpiController",
+    "ContainingType": "ALOControlEstadistica.Controllers.PanelBBDDController",
     "Method": "GetSeguridad",
-    "RelativePath": "api/Kpi/Seguridad",
+    "RelativePath": "api/panel-bbdd/Seguridad",
     "HttpMethod": "GET",
     "IsController": true,
     "Order": 0,
@@ -214,9 +214,9 @@
     "ReturnTypes": []
   },
   {
-    "ContainingType": "ALOControlEstadistica.Controllers.KpiController",
+    "ContainingType": "ALOControlEstadistica.Controllers.PanelBBDDController",
     "Method": "GetTodoConfigurado",
-    "RelativePath": "api/Kpi/todo-configurado",
+    "RelativePath": "api/panel-bbdd/todo-configurado",
     "HttpMethod": "GET",
     "IsController": true,
     "Order": 0,
@@ -224,9 +224,50 @@
     "ReturnTypes": []
   },
   {
-    "ContainingType": "ALOControlEstadistica.Controllers.KpiController",
+    "ContainingType": "ALOControlEstadistica.Controllers.PanelBBDDController",
     "Method": "GetRecursos",
-    "RelativePath": "api/Kpi/UsoDeRecursosDelServidor",
+    "RelativePath": "api/panel-bbdd/UsoDeRecursosDelServidor",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "ALOControlEstadistica.Controllers.PanelController",
+    "Method": "GetEmpresas",
+    "RelativePath": "api/Panel/empresas",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "pagina",
+        "Type": "System.Int32",
+        "IsRequired": false
+      },
+      {
+        "Name": "size",
+        "Type": "System.Int32",
+        "IsRequired": false
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "ALOControlEstadistica.Controllers.PanelController",
+    "Method": "GetKpisTiempo",
+    "RelativePath": "api/Panel/kpis-tiempo",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "ALOControlEstadistica.Controllers.PanelController",
+    "Method": "GetStatsEstados",
+    "RelativePath": "api/Panel/stats-estados",
     "HttpMethod": "GET",
     "IsController": true,
     "Order": 0,

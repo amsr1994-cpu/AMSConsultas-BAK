@@ -1,0 +1,187 @@
+{
+  "Version": 1,
+  "WorkspaceRootPath": "C:\\Users\\ProtoMkUser\\source\\repos\\ALOControlEstadisticaBack\\",
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{008CBB58-D948-78AF-42BF-7DAECAD1E83B}|ALOControlEstadistica.csproj|c:\\users\\protomkuser\\source\\repos\\alocontrolestadisticaback\\.gitignore||{3B902123-F8A7-4915-9F01-361F908088D0}",
+      "RelativeMoniker": "D:0:0:{008CBB58-D948-78AF-42BF-7DAECAD1E83B}|ALOControlEstadistica.csproj|solutionrelative:.gitignore||{3B902123-F8A7-4915-9F01-361F908088D0}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{008CBB58-D948-78AF-42BF-7DAECAD1E83B}|ALOControlEstadistica.csproj|c:\\users\\protomkuser\\source\\repos\\alocontrolestadisticaback\\controllers\\databasecontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{008CBB58-D948-78AF-42BF-7DAECAD1E83B}|ALOControlEstadistica.csproj|solutionrelative:controllers\\databasecontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{008CBB58-D948-78AF-42BF-7DAECAD1E83B}|ALOControlEstadistica.csproj|c:\\users\\protomkuser\\source\\repos\\alocontrolestadisticaback\\services\\panelservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{008CBB58-D948-78AF-42BF-7DAECAD1E83B}|ALOControlEstadistica.csproj|solutionrelative:services\\panelservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{008CBB58-D948-78AF-42BF-7DAECAD1E83B}|ALOControlEstadistica.csproj|c:\\users\\protomkuser\\source\\repos\\alocontrolestadisticaback\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{008CBB58-D948-78AF-42BF-7DAECAD1E83B}|ALOControlEstadistica.csproj|solutionrelative:program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{008CBB58-D948-78AF-42BF-7DAECAD1E83B}|ALOControlEstadistica.csproj|c:\\users\\protomkuser\\source\\repos\\alocontrolestadisticaback\\appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
+      "RelativeMoniker": "D:0:0:{008CBB58-D948-78AF-42BF-7DAECAD1E83B}|ALOControlEstadistica.csproj|solutionrelative:appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{008CBB58-D948-78AF-42BF-7DAECAD1E83B}|ALOControlEstadistica.csproj|c:\\users\\protomkuser\\source\\repos\\alocontrolestadisticaback\\dtos\\kpidtos.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{008CBB58-D948-78AF-42BF-7DAECAD1E83B}|ALOControlEstadistica.csproj|solutionrelative:dtos\\kpidtos.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{008CBB58-D948-78AF-42BF-7DAECAD1E83B}|ALOControlEstadistica.csproj|c:\\users\\protomkuser\\source\\repos\\alocontrolestadisticaback\\controllers\\historialcrecimientoworker.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{008CBB58-D948-78AF-42BF-7DAECAD1E83B}|ALOControlEstadistica.csproj|solutionrelative:controllers\\historialcrecimientoworker.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{008CBB58-D948-78AF-42BF-7DAECAD1E83B}|ALOControlEstadistica.csproj|c:\\users\\protomkuser\\source\\repos\\alocontrolestadisticaback\\controllers\\empresacontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{008CBB58-D948-78AF-42BF-7DAECAD1E83B}|ALOControlEstadistica.csproj|solutionrelative:controllers\\empresacontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\ProtoMkUser\\source\\repos\\ALOControlEstadisticaBack\\Controllers\\KpiController.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:Controllers\\KpiController.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    }
+  ],
+  "DocumentGroupContainers": [
+    {
+      "Orientation": 0,
+      "VerticalTabListWidth": 319,
+      "DocumentGroups": [
+        {
+          "DockedWidth": 200,
+          "SelectedChildIndex": 12,
+          "Children": [
+            {
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{aa2115a1-9712-457b-9047-dbb71ca2cdd2}"
+            },
+            {
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{3ae79031-e1bc-11d0-8f78-00a0c9110057}"
+            },
+            {
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{1c64b9c2-e352-428e-a56d-0ace190b99a6}"
+            },
+            {
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{40ea2e6b-2121-4bb8-a43e-c83c04b51041}"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "PanelService.cs",
+              "DocumentMoniker": "C:\\Users\\ProtoMkUser\\source\\repos\\ALOControlEstadisticaBack\\Services\\PanelService.cs",
+              "RelativeDocumentMoniker": "Services\\PanelService.cs",
+              "ToolTip": "C:\\Users\\ProtoMkUser\\source\\repos\\ALOControlEstadisticaBack\\Services\\PanelService.cs",
+              "RelativeToolTip": "Services\\PanelService.cs",
+              "ViewState": "AgIAAB4AAAAAAAAAAAAYwCAAAAAJAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-05-11T09:41:48.134Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 5,
+              "Title": "KpiDtos.cs",
+              "DocumentMoniker": "C:\\Users\\ProtoMkUser\\source\\repos\\ALOControlEstadisticaBack\\DTOs\\KpiDtos.cs",
+              "RelativeDocumentMoniker": "DTOs\\KpiDtos.cs",
+              "ToolTip": "C:\\Users\\ProtoMkUser\\source\\repos\\ALOControlEstadisticaBack\\DTOs\\KpiDtos.cs",
+              "RelativeToolTip": "DTOs\\KpiDtos.cs",
+              "ViewState": "AgIAAAIAAAAAAAAAAAAxwAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-05-11T09:19:29.868Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 6,
+              "Title": "HistorialCrecimientoWorker.cs",
+              "DocumentMoniker": "C:\\Users\\ProtoMkUser\\source\\repos\\ALOControlEstadisticaBack\\Controllers\\HistorialCrecimientoWorker.cs",
+              "RelativeDocumentMoniker": "Controllers\\HistorialCrecimientoWorker.cs",
+              "ToolTip": "C:\\Users\\ProtoMkUser\\source\\repos\\ALOControlEstadisticaBack\\Controllers\\HistorialCrecimientoWorker.cs",
+              "RelativeToolTip": "Controllers\\HistorialCrecimientoWorker.cs",
+              "ViewState": "AgIAAFQAAAAAAAAAAAAAAGQAAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-05-05T08:03:16.42Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "Program.cs",
+              "DocumentMoniker": "C:\\Users\\ProtoMkUser\\source\\repos\\ALOControlEstadisticaBack\\Program.cs",
+              "RelativeDocumentMoniker": "Program.cs",
+              "ToolTip": "C:\\Users\\ProtoMkUser\\source\\repos\\ALOControlEstadisticaBack\\Program.cs",
+              "RelativeToolTip": "Program.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABgAAABGAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-04-30T08:23:25.972Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 4,
+              "Title": "appsettings.json",
+              "DocumentMoniker": "C:\\Users\\ProtoMkUser\\source\\repos\\ALOControlEstadisticaBack\\appsettings.json",
+              "RelativeDocumentMoniker": "appsettings.json",
+              "ToolTip": "C:\\Users\\ProtoMkUser\\source\\repos\\ALOControlEstadisticaBack\\appsettings.json",
+              "RelativeToolTip": "appsettings.json",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAwAAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
+              "WhenOpened": "2026-04-29T11:07:13.761Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 8,
+              "Title": "KpiController.cs",
+              "DocumentMoniker": "C:\\Users\\ProtoMkUser\\source\\repos\\ALOControlEstadisticaBack\\Controllers\\KpiController.cs",
+              "RelativeDocumentMoniker": "Controllers\\KpiController.cs",
+              "ToolTip": "C:\\Users\\ProtoMkUser\\source\\repos\\ALOControlEstadisticaBack\\Controllers\\KpiController.cs",
+              "RelativeToolTip": "Controllers\\KpiController.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-04-29T08:18:31.863Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 7,
+              "Title": "EmpresaController.cs",
+              "DocumentMoniker": "C:\\Users\\ProtoMkUser\\source\\repos\\ALOControlEstadisticaBack\\Controllers\\EmpresaController.cs",
+              "RelativeDocumentMoniker": "Controllers\\EmpresaController.cs",
+              "ToolTip": "C:\\Users\\ProtoMkUser\\source\\repos\\ALOControlEstadisticaBack\\Controllers\\EmpresaController.cs",
+              "RelativeToolTip": "Controllers\\EmpresaController.cs",
+              "ViewState": "AgIAAAsBAAAAAAAAAAAowEEBAAAFAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-04-29T08:15:56.991Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "DatabaseController.cs",
+              "DocumentMoniker": "C:\\Users\\ProtoMkUser\\source\\repos\\ALOControlEstadisticaBack\\Controllers\\DatabaseController.cs",
+              "RelativeDocumentMoniker": "Controllers\\DatabaseController.cs",
+              "ToolTip": "C:\\Users\\ProtoMkUser\\source\\repos\\ALOControlEstadisticaBack\\Controllers\\DatabaseController.cs",
+              "RelativeToolTip": "Controllers\\DatabaseController.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAOcAAAArAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-04-29T08:09:43.431Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": ".gitignore",
+              "DocumentMoniker": "C:\\Users\\ProtoMkUser\\source\\repos\\ALOControlEstadisticaBack\\.gitignore",
+              "RelativeDocumentMoniker": ".gitignore",
+              "ToolTip": "C:\\Users\\ProtoMkUser\\source\\repos\\ALOControlEstadisticaBack\\.gitignore",
+              "RelativeToolTip": ".gitignore",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001001|",
+              "WhenOpened": "2026-04-28T10:18:37.172Z",
+              "EditorCaption": ""
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
