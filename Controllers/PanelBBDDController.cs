@@ -2,12 +2,12 @@
 using Microsoft.AspNetCore.Mvc;
 
 namespace ALOControlEstadistica.Controllers {
-    [Route("api/[controller]")]
+    [Route("api/panel-bbdd")]
     [ApiController]
-    public class KpiController : ControllerBase {
+    public class PanelBBDDController : ControllerBase {
         private readonly IKpiService _kpiService;
 
-        public KpiController(IKpiService kpiService) {
+        public PanelBBDDController(IKpiService kpiService) {
             _kpiService = kpiService;
         }
 

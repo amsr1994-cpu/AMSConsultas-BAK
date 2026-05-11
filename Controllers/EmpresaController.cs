@@ -46,7 +46,7 @@ public class EmpresaController : ControllerBase {
 
                 // Consultamos el histórico que el Worker llena semanalmente en AMAuditoria
                 string sql = @"
-                    SELECT FechaRegistro, Categoria, Cantidad 
+                    SELECT FechaRegistro, TablaOrigen, Categoria, Cantidad 
                     FROM [AMAuditoria].[dbo].[HistorialCrecimientoNegocio] 
                     WHERE IdEmpresa = @Id 
                     ORDER BY FechaRegistro ASC";
@@ -56,7 +56,8 @@ public class EmpresaController : ControllerBase {
                     using (var reader = await cmd.ExecuteReaderAsync()) {
                         while (await reader.ReadAsync()) {
                             resultados.Add(new {
-                                fecha = Convert.ToDateTime(reader["FechaRegistro"]).ToString("yyyy-MM-dd"),
+                                fecha = Convert.ToDateTime(reader["FechaRegistro"]).ToString("yyyy-MM-dd"), 
+                                tabla = reader["TablaOrigen"].ToString(),
                                 categoria = reader["Categoria"].ToString(),
                                 cantidad = Convert.ToInt32(reader["Cantidad"])
                             });

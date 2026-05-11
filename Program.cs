@@ -18,6 +18,7 @@ builder.Services.AddScoped<ALOControlEstadistica.Repositories.ILecturaRepository
 builder.Services.AddScoped<ALOControlEstadistica.UnitOfWork.IUnitOfWork, ALOControlEstadistica.UnitOfWork.UnitOfWork>();
 builder.Services.AddScoped<ALOControlEstadistica.Services.ILecturaService, ALOControlEstadistica.Services.LecturaService>();
 builder.Services.AddScoped<IKpiService, LecturaService>();
+builder.Services.AddScoped<IPanelService, PanelService>();
 
 // Configuración de JSON para evitar referencias cíclicas (el arreglo de los $id)
 builder.Services.AddControllers()

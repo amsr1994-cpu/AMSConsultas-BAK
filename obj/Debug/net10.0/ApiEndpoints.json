@@ -1,0 +1,236 @@
+[
+  {
+    "ContainingType": "ALOControlEstadistica.Controllers.DatabaseController",
+    "Method": "GetDbDriveDetails",
+    "RelativePath": "api/Database/db-drive-details",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "ALOControlEstadistica.Controllers.DatabaseController",
+    "Method": "GetDbDriveSizes",
+    "RelativePath": "api/Database/db-drive-sizes",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "ALOControlEstadistica.Controllers.DatabaseController",
+    "Method": "GetDiskHealth",
+    "RelativePath": "api/Database/disk-health",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "ALOControlEstadistica.Controllers.DatabaseController",
+    "Method": "GetDiskSummary",
+    "RelativePath": "api/Database/disk-summary",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "ALOControlEstadistica.Controllers.DatabaseController",
+    "Method": "GetEmpresas",
+    "RelativePath": "api/Database/empresas",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "ALOControlEstadistica.Controllers.DatabaseController",
+    "Method": "GetDatabases",
+    "RelativePath": "api/Database/list",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "ALOControlEstadistica.Controllers.DatabaseController",
+    "Method": "GetDatabaseSizeStats",
+    "RelativePath": "api/Database/size-stats",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "ALOControlEstadistica.Controllers.DatabaseController",
+    "Method": "GetTableStats",
+    "RelativePath": "api/Database/stats/{dbName}",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "dbName",
+        "Type": "System.String",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "EmpresaController",
+    "Method": "GetAnalisisCrecimiento",
+    "RelativePath": "api/Empresa/analisis-crecimiento/{id}",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "System.Int32",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "EmpresaController",
+    "Method": "GetAnalisisEmpresa",
+    "RelativePath": "api/Empresa/analisis/{id}",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "System.Int32",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "EmpresaController",
+    "Method": "GetDesgloseNegocio",
+    "RelativePath": "api/Empresa/desglose-negocio/{id}",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "System.Int32",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "EmpresaController",
+    "Method": "GetEmpresas",
+    "RelativePath": "api/Empresa/listado-cloud",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "ALOControlEstadistica.Controllers.KpiController",
+    "Method": "GetConcurrencia",
+    "RelativePath": "api/Kpi/ConcurrenciaYBloqueos",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "ALOControlEstadistica.Controllers.KpiController",
+    "Method": "GetDisponibilidad",
+    "RelativePath": "api/Kpi/Disponibilidad",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "ALOControlEstadistica.Controllers.KpiController",
+    "Method": "GetMantenimiento",
+    "RelativePath": "api/Kpi/MantenimientoYSaludDeLaBaseDeDatos",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "ALOControlEstadistica.Controllers.KpiController",
+    "Method": "GetQueryStore",
+    "RelativePath": "api/Kpi/QueryStore",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "ALOControlEstadistica.Controllers.KpiController",
+    "Method": "GetRendimientoConsultas",
+    "RelativePath": "api/Kpi/RendimientoConsultas",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "ALOControlEstadistica.Controllers.KpiController",
+    "Method": "GetRendimientoDisco",
+    "RelativePath": "api/Kpi/RendimientoDiscoIO",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "ALOControlEstadistica.Controllers.KpiController",
+    "Method": "GetSeguridad",
+    "RelativePath": "api/Kpi/Seguridad",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "ALOControlEstadistica.Controllers.KpiController",
+    "Method": "GetTodoConfigurado",
+    "RelativePath": "api/Kpi/todo-configurado",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "ALOControlEstadistica.Controllers.KpiController",
+    "Method": "GetRecursos",
+    "RelativePath": "api/Kpi/UsoDeRecursosDelServidor",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  }
+]
