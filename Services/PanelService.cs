@@ -1,61 +1,67 @@
-﻿using ALOControlEstadistica.Models; // Asegúrate de tener aquí tus DTOs o Modelos
+﻿using ALOControlEstadistica.Models;
 using System.Data;
 using Dapper;
 
 namespace ALOControlEstadistica.Services {
     public class PanelService : IPanelService {
-        private readonly IDbConnection _db; // O tu DbContext si usas Entity Framework
+        private readonly IDbConnection _db;
 
         public PanelService(IDbConnection db) {
             _db = db;
         }
 
+        // 1. Listado de empresas con paginación
         public async Task<IEnumerable<object>> ObtenerListaEmpresasPaginadaAsync(int pagina, int registrosPorPagina) {
             int skip = (pagina - 1) * registrosPorPagina;
 
             string sql = @"
         SELECT 
-            Nombre AS NombreEmpresa, 
-            RazonSocial, 
-            NifCif AS Nif, 
-            FechaCreacion AS FCreacion, 
-            IdEstado AS Estado, -- Enviamos el ID para que el front use el Enum
-            FechaEstado AS FEstado, 
-            FechaInicio AS Inicio, 
-            FechaCaducidad AS Caducidad,
-            IdEmpresa
-        FROM Empresas
-        ORDER BY FechaCreacion DESC
+            ee.Id_Empresa AS id, 
+            emp.Nombre AS nombre, 
+            emp.NIF AS nif, 
+            ee.Estado AS estado, 
+            ee.FechaInicio AS inicio, 
+            ee.FechaCaducidad AS caducidad,
+            ee.FechaCreacion AS fechaCreacion,
+            emp.RazonSocial AS razonSocial
+        FROM dbo.EstadosEmpresa ee
+        INNER JOIN dbo.Empresas emp ON ee.Id_Empresa = emp.Id -- ¡Aquí estaba la clave del error!
+        ORDER BY ee.FechaCreacion DESC
         OFFSET @skip ROWS FETCH NEXT @registros ROWS ONLY";
 
             return await _db.QueryAsync<object>(sql, new { skip, registros = registrosPorPagina });
         }
+
+        // 2. Gráfico circular de estados
         public async Task<IEnumerable<object>> ObtenerDistribucionEstadosAsync() {
             string sql = @"
-        SELECT 
-            s.Descripcion AS EstadoNombre, 
-            COUNT(e.IdEmpresa) AS Cantidad
-        FROM Empresas e
-        INNER JOIN Empresas_Estados s ON e.IdEstado = s.IdEstado
-        GROUP BY s.Descripcion";
+                SELECT 
+                    Estado AS EstadoNombre, 
+                    COUNT(*) AS Cantidad
+                FROM AMSystemRegistroCloud.dbo.EstadosEmpresa
+                GROUP BY Estado";
 
             return await _db.QueryAsync<object>(sql);
         }
+
+        // 3. Los 6 KPIs de tiempo (Hoy, Semana, Mes...)
         public async Task<object> ObtenerKpisTemporalesAsync() {
             string sql = @"
-        SELECT 
-            SUM(CASE WHEN YEAR(FechaCreacion) = YEAR(GETDATE()) THEN 1 ELSE 0 END) AS CreadasEsteAno,
-            SUM(CASE WHEN MONTH(FechaCreacion) = MONTH(GETDATE()) AND YEAR(FechaCreacion) = YEAR(GETDATE()) THEN 1 ELSE 0 END) AS CreadasEsteMes,
-            SUM(CASE WHEN MONTH(FechaCreacion) = MONTH(DATEADD(MONTH, -1, GETDATE())) AND YEAR(FechaCreacion) = YEAR(DATEADD(MONTH, -1, GETDATE())) THEN 1 ELSE 0 END) AS CreadasMesAnterior,
-            SUM(CASE WHEN DATEPART(WEEK, FechaCreacion) = DATEPART(WEEK, GETDATE()) AND YEAR(FechaCreacion) = YEAR(GETDATE()) THEN 1 ELSE 0 END) AS CreadasEstaSemana,
-            SUM(CASE WHEN CAST(FechaCreacion AS DATE) = CAST(GETDATE() AS DATE) THEN 1 ELSE 0 END) AS CreadasHoy";
+                SELECT 
+                    SUM(CASE WHEN CAST(FechaCreacion AS DATE) = CAST(GETDATE() AS DATE) THEN 1 ELSE 0 END) AS hoy,
+                    SUM(CASE WHEN DATEPART(WEEK, FechaCreacion) = DATEPART(WEEK, GETDATE()) AND YEAR(FechaCreacion) = YEAR(GETDATE()) THEN 1 ELSE 0 END) AS estaSemana,
+                    SUM(CASE WHEN DATEPART(WEEK, FechaCreacion) = DATEPART(WEEK, GETDATE()) - 1 AND YEAR(FechaCreacion) = YEAR(GETDATE()) THEN 1 ELSE 0 END) AS semanaPasada,
+                    SUM(CASE WHEN MONTH(FechaCreacion) = MONTH(GETDATE()) AND YEAR(FechaCreacion) = YEAR(GETDATE()) THEN 1 ELSE 0 END) AS esteMes,
+                    SUM(CASE WHEN MONTH(FechaCreacion) = MONTH(DATEADD(MONTH, -1, GETDATE())) AND YEAR(FechaCreacion) = YEAR(DATEADD(MONTH, -1, GETDATE())) THEN 1 ELSE 0 END) AS mesAnterior,
+                    SUM(CASE WHEN YEAR(FechaCreacion) = YEAR(GETDATE()) THEN 1 ELSE 0 END) AS esteAno
+                FROM AMSystemRegistroCloud.dbo.EstadosEmpresa";
 
             return await _db.QueryFirstOrDefaultAsync<object>(sql);
         }
 
+        // 4. Resumen extra si fuera necesario
         public async Task<object> ObtenerResumenEstadosAsync() {
-            // Por ejemplo, para sacar totales de cuántas están activas/caducadas
-            string sql = "SELECT Estado, COUNT(*) as Total FROM Empresas GROUP BY Estado";
+            string sql = "SELECT Estado, COUNT(*) as Total FROM AMSystemRegistroCloud.dbo.EstadosEmpresa GROUP BY Estado";
             return await _db.QueryAsync<object>(sql);
         }
     }

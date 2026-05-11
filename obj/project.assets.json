@@ -3189,23 +3189,23 @@
     ]
   },
   "packageFolders": {
-    "C:\\Users\\ProtoMk3\\.nuget\\packages\\": {},
+    "C:\\Users\\ProtoMkUser\\.nuget\\packages\\": {},
     "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages": {}
   },
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "C:\\Users\\ProtoMk3\\source\\repos\\ALOControlEstadistica\\ALOControlEstadistica\\ALOControlEstadistica.csproj",
+      "projectUniqueName": "C:\\Users\\ProtoMkUser\\source\\repos\\ALOControlEstadisticaBack\\ALOControlEstadistica.csproj",
       "projectName": "ALOControlEstadistica",
-      "projectPath": "C:\\Users\\ProtoMk3\\source\\repos\\ALOControlEstadistica\\ALOControlEstadistica\\ALOControlEstadistica.csproj",
-      "packagesPath": "C:\\Users\\ProtoMk3\\.nuget\\packages\\",
-      "outputPath": "C:\\Users\\ProtoMk3\\source\\repos\\ALOControlEstadistica\\ALOControlEstadistica\\obj\\",
+      "projectPath": "C:\\Users\\ProtoMkUser\\source\\repos\\ALOControlEstadisticaBack\\ALOControlEstadistica.csproj",
+      "packagesPath": "C:\\Users\\ProtoMkUser\\.nuget\\packages\\",
+      "outputPath": "C:\\Users\\ProtoMkUser\\source\\repos\\ALOControlEstadisticaBack\\obj\\",
       "projectStyle": "PackageReference",
       "fallbackFolders": [
         "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
       ],
       "configFilePaths": [
-        "C:\\Users\\ProtoMk3\\AppData\\Roaming\\NuGet\\NuGet.Config",
+        "C:\\Users\\ProtoMkUser\\AppData\\Roaming\\NuGet\\NuGet.Config",
         "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
         "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
       ],
