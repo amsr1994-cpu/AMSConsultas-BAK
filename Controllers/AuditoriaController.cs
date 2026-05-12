@@ -18,8 +18,8 @@ namespace ALOControlEstadistica.Controllers {
         }
 
         [HttpGet("heatmap/{idEmpresa}")]
-        public async Task<IActionResult> GetHeatmap(int idEmpresa) {
-            var resultado = await _auditoriaService.ObtenerDatosHeatmapAsync(idEmpresa);
+        public async Task<IActionResult> GetHeatmap(int idEmpresa, [FromQuery] string vista = "semana") {
+            var resultado = await _auditoriaService.ObtenerDatosHeatmapAsync(idEmpresa, vista);
             return Ok(resultado);
         }
     }
