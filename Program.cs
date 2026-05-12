@@ -1,3 +1,4 @@
+using ALOControlEstadistica.Interfaces;
 using ALOControlEstadistica.Services;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -21,6 +22,7 @@ builder.Services.AddScoped<ALOControlEstadistica.UnitOfWork.IUnitOfWork, ALOCont
 builder.Services.AddScoped<ALOControlEstadistica.Services.ILecturaService, ALOControlEstadistica.Services.LecturaService>();
 builder.Services.AddScoped<IKpiService, LecturaService>();
 builder.Services.AddScoped<IPanelService, PanelService>();
+builder.Services.AddScoped<IAuditoriaService, AuditoriaService>();
 builder.Services.AddScoped<IDbConnection>(sp =>
     new SqlConnection(builder.Configuration.GetConnectionString("CloudConnection")));
 // Configuración de JSON para evitar referencias cíclicas (el arreglo de los $id)
