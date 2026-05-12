@@ -13,36 +13,59 @@ namespace ALOControlEstadistica.Services {
         public async Task<IEnumerable<object>> ObtenerLoginsHistoricoAsync(int idEmpresa, int pagina, int registros) {
             int skip = (pagina - 1) * registros;
 
-            // Consulta directa a la tabla AUDITORIA filtrando por LOGIN
             string sql = @"
-                SELECT 
-                    FechaOperacion AS fechaOperacion, 
-                    IpUsuario AS ipUsuario, 
-                    Id_Usuario AS idUsuario
-                FROM dbo.AUDITORIA 
-                WHERE Operacion = 'LOGIN' 
-                  AND Id_Empresa = @idEmpresa
-                ORDER BY FechaOperacion DESC
-                OFFSET @skip ROWS FETCH NEXT @registros ROWS ONLY";
+        SELECT 
+            a.FechaOperacion AS fechaOperacion, 
+            a.IpUsuario AS ipUsuario, 
+            a.Id_Usuario AS idUsuario,
+            e.Nombre AS nombreEmpresa,  -- Traemos el nombre
+            e.Email AS emailEmpresa      -- Traemos el correo
+        FROM dbo.AUDITORIA a
+        INNER JOIN dbo.Empresas e ON a.Id_Empresa = e.Id
+        WHERE a.Operacion = 'LOGIN' 
+          AND a.Id_Empresa = @idEmpresa
+        ORDER BY a.FechaOperacion DESC
+        OFFSET @skip ROWS FETCH NEXT @registros ROWS ONLY";
 
             return await _db.QueryAsync<object>(sql, new { idEmpresa, skip, registros }, commandTimeout: 60);
         }
 
-        public async Task<IEnumerable<object>> ObtenerDatosHeatmapAsync(int idEmpresa) {
-            // Agrupamos por Día de la Semana y Hora para el mapa de calor
-            string sql = @"
-                SELECT 
-                    DATEPART(WEEKDAY, FechaOperacion) AS dia,
-                    DATEPART(HOUR, FechaOperacion) AS hora,
-                    COUNT(*) AS valor
-                FROM dbo.AUDITORIA
-                WHERE Operacion = 'LOGIN' 
-                  AND Id_Empresa = @idEmpresa
-                  AND FechaOperacion >= DATEADD(MONTH, -3, GETDATE()) -- Últimos 3 meses para no saturar
-                GROUP BY DATEPART(WEEKDAY, FechaOperacion), DATEPART(HOUR, FechaOperacion)
-                ORDER BY dia, hora";
+        public async Task<IEnumerable<object>> ObtenerDatosHeatmapAsync(int idEmpresa, string vista) {
+            string agrupacionY = "";
+            string agrupacionX = "";
 
-            return await _db.QueryAsync<object>(sql, new { idEmpresa }, commandTimeout: 60);
+            // Lógica para cumplir con lo que pide el profe
+            switch (vista.ToLower()) {
+                case "año":
+                    agrupacionY = "MONTH(FechaOperacion)"; // Eje Y: Meses (1-12)
+                    agrupacionX = "DAY(FechaOperacion)";   // Eje X: Días (1-31)
+                    break;
+                case "mes":
+                    agrupacionY = "DAY(FechaOperacion)";   // Eje Y: Días del mes (1-31)
+                    agrupacionX = "DATEPART(HOUR, FechaOperacion)"; // Eje X: Horas
+                    break;
+                case "dia":
+                    agrupacionY = "DATEPART(HOUR, FechaOperacion)"; // Eje Y: Horas
+                    agrupacionX = "(DATEPART(MINUTE, FechaOperacion) / 10)"; // Eje X: Bloques de 10 min
+                    break;
+                case "semana":
+                default:
+                    agrupacionY = "DATEPART(WEEKDAY, FechaOperacion)"; // Eje Y: Lunes-Domingo
+                    agrupacionX = "DATEPART(HOUR, FechaOperacion)";    // Eje X: Horas
+                    break;
+            }
+
+            string sql = $@"
+SELECT 
+    {agrupacionY} AS ejeY, 
+    {agrupacionX} AS ejeX, 
+    COUNT(*) AS valor
+FROM dbo.AUDITORIA
+WHERE Operacion = 'LOGIN' AND Id_Empresa = @idEmpresa
+GROUP BY {agrupacionY}, {agrupacionX}";
+
+            return await _db.QueryAsync<object>(sql, new { idEmpresa });
         }
+
     }
 }
