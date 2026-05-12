@@ -15,19 +15,28 @@ namespace ALOControlEstadistica.Services {
             int skip = (pagina - 1) * registrosPorPagina;
 
             string sql = @"
-        SELECT 
-            ee.Id_Empresa AS id, 
-            emp.Nombre AS nombre, 
-            emp.NIF AS nif, 
-            ee.Estado AS estado, 
-            ee.FechaInicio AS inicio, 
-            ee.FechaCaducidad AS caducidad,
-            ee.FechaCreacion AS fechaCreacion,
-            emp.RazonSocial AS razonSocial
-        FROM dbo.EstadosEmpresa ee
-        INNER JOIN dbo.Empresas emp ON ee.Id_Empresa = emp.Id -- ¡Aquí estaba la clave del error!
-        ORDER BY ee.FechaCreacion DESC
-        OFFSET @skip ROWS FETCH NEXT @registros ROWS ONLY";
+             SELECT 
+    emp.Id AS id, 
+    emp.Nombre AS nombre, 
+    emp.NIF AS nif, 
+    emp.RazonSocial AS razonSocial,
+    ee.Estado AS estado, 
+    ee.FechaInicio AS inicio, 
+    ee.FechaCaducidad AS caducidad,
+    ee.FechaCreacion AS fechaCreacion
+FROM dbo.Empresas emp
+OUTER APPLY (
+    SELECT TOP 1 
+        Estado, 
+        FechaInicio, 
+        FechaCaducidad, 
+        FechaCreacion
+    FROM dbo.EstadosEmpresa
+    WHERE Id_Empresa = emp.Id
+    ORDER BY FechaCreacion DESC
+) ee
+ORDER BY emp.Nombre ASC
+OFFSET @skip ROWS FETCH NEXT @registros ROWS ONLY";
 
             return await _db.QueryAsync<object>(sql, new { skip, registros = registrosPorPagina });
         }
@@ -38,7 +47,12 @@ namespace ALOControlEstadistica.Services {
                 SELECT 
                     Estado AS EstadoNombre, 
                     COUNT(*) AS Cantidad
-                FROM AMSystemRegistroCloud.dbo.EstadosEmpresa
+                FROM (
+                    SELECT Estado, 
+                           ROW_NUMBER() OVER (PARTITION BY Id_Empresa ORDER BY FechaCreacion DESC) as rn
+                    FROM dbo.EstadosEmpresa
+                ) t
+                WHERE rn = 1
                 GROUP BY Estado";
 
             return await _db.QueryAsync<object>(sql);
