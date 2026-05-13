@@ -7,6 +7,6 @@ namespace ALOControlEstadistica.Interfaces {
         Task<IEnumerable<object>> ObtenerLoginsHistoricoAsync(int idEmpresa, int pagina, int registros);
 
         // Trae los datos agrupados para el mapa de calor (Heatmap)
-        Task<IEnumerable<object>> ObtenerDatosHeatmapAsync(int idEmpresa, string vista);
+        Task<IEnumerable<object>> ObtenerDatosHeatmapAsync(int idEmpresa, string vista, int? mes = null, int? anio = null);
     }
 }

@@ -18,10 +18,10 @@ namespace ALOControlEstadistica.Services {
             a.FechaOperacion AS fechaOperacion, 
             a.IpUsuario AS ipUsuario, 
             a.Id_Usuario AS idUsuario,
-            e.Nombre AS nombreEmpresa,  -- Traemos el nombre
-            e.Email AS emailEmpresa      -- Traemos el correo
+            u.Nombre AS nombreUsuario, -- Datos del usuario
+            u.Email AS emailUsuario     -- Datos del usuario
         FROM dbo.AUDITORIA a
-        INNER JOIN dbo.Empresas e ON a.Id_Empresa = e.Id
+        LEFT JOIN dbo.Usuarios u ON a.Id_Usuario = u.Id
         WHERE a.Operacion = 'LOGIN' 
           AND a.Id_Empresa = @idEmpresa
         ORDER BY a.FechaOperacion DESC
@@ -30,10 +30,13 @@ namespace ALOControlEstadistica.Services {
             return await _db.QueryAsync<object>(sql, new { idEmpresa, skip, registros }, commandTimeout: 60);
         }
 
-        public async Task<IEnumerable<object>> ObtenerDatosHeatmapAsync(int idEmpresa, string vista) {
+        public async Task<IEnumerable<object>> ObtenerDatosHeatmapAsync(int idEmpresa, string vista, int? mes = null, int? anio = null) {
             string agrupacionY = "";
             string agrupacionX = "";
+            string filtroExtra = "";
 
+            if (anio.HasValue) filtroExtra += " AND YEAR(FechaOperacion) = @anio";
+            if (mes.HasValue && vista != "año") filtroExtra += " AND MONTH(FechaOperacion) = @mes";
             // Lógica para cumplir con lo que pide el profe
             switch (vista.ToLower()) {
                 case "año":
@@ -56,15 +59,18 @@ namespace ALOControlEstadistica.Services {
             }
 
             string sql = $@"
-SELECT 
-    {agrupacionY} AS ejeY, 
-    {agrupacionX} AS ejeX, 
-    COUNT(*) AS valor
-FROM dbo.AUDITORIA
-WHERE Operacion = 'LOGIN' AND Id_Empresa = @idEmpresa
-GROUP BY {agrupacionY}, {agrupacionX}";
+        SELECT 
+            {agrupacionY} AS ejeY, 
+            {agrupacionX} AS ejeX, 
+            COUNT(*) AS valor
+        FROM dbo.AUDITORIA
+        WHERE Operacion = 'LOGIN' 
+          AND Id_Empresa = @idEmpresa 
+          {filtroExtra}
+        GROUP BY {agrupacionY}, {agrupacionX}
+        ORDER BY ejeY, ejeX";
 
-            return await _db.QueryAsync<object>(sql, new { idEmpresa });
+            return await _db.QueryAsync<object>(sql, new { idEmpresa, mes, anio }, commandTimeout: 60);
         }
 
     }
