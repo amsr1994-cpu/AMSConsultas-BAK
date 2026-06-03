@@ -5,7 +5,7 @@ namespace ALOControlEstadistica.Controllers {
     [ApiController]
     [Route("api/[controller]")]
     public class DatabaseController : ControllerBase {
-        private readonly string _connectionString = "Server=192.168.1.131,1433;Database=master;User Id=sa;Password=Amsystem_12345;TrustServerCertificate=True;";
+        private readonly string _connectionString = "Server=beta.amsystem.es;Database=AMSYSTEMRegistroCloud;User Id=sa;Password=Mk810osd12345;TrustServerCertificate=True;";
 
         // PANEL Y ESTADÍSTICAS (Base de datos Master)
         [HttpGet("list")]
