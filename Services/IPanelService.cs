@@ -14,5 +14,9 @@ namespace ALOControlEstadistica.Services {
 
         // Mantenemos este por si acaso, o puedes borrarlo si no lo usas
         Task<object> ObtenerResumenEstadosAsync();
+
+        Task<object> ObtenerListaUsuariosPaginadaAsync(int pagina, int size);
+        Task<object> ObtenerDistribucionUsuariosEstadosAsync();
+        Task<object> ObtenerKpisUsuariosTemporalesAsync();
     }
 }

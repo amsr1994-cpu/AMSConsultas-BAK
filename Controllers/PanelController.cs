@@ -11,6 +11,10 @@ namespace ALOControlEstadistica.Controllers {
             _panelService = panelService;
         }
 
+        // ==========================================
+        // 🏢 SECCIÓN DE EMPRESAS
+        // ==========================================
+
         // Listado paginado: api/panel/empresas?pagina=1&size=10
         [HttpGet("empresas")]
         public async Task<IActionResult> GetEmpresas([FromQuery] int pagina = 1, [FromQuery] int size = 10) {
@@ -31,6 +35,32 @@ namespace ALOControlEstadistica.Controllers {
             var res = await _panelService.ObtenerKpisTemporalesAsync();
             return Ok(res);
         }
-    }
 
+        // ==========================================
+        // 👤 SECCIÓN DE USUARIOS (NUEVA TAREA unificada)
+        // ==========================================
+
+        // Listado de usuarios: api/panel/usuarios?pagina=1&size=10000
+        [HttpGet("usuarios")]
+        public async Task<IActionResult> GetUsuarios([FromQuery] int pagina = 1, [FromQuery] int size = 8) {
+            // Delegamos la lógica al servicio de forma limpia
+            var res = await _panelService.ObtenerListaUsuariosPaginadaAsync(pagina, size);
+            return Ok(res);
+        }
+
+        // Estadísticas de usuarios para el Donut: api/panel/stats-usuarios-estados
+        [HttpGet("stats-usuarios-estados")]
+        public async Task<IActionResult> GetStatsUsuariosEstados() {
+            var res = await _panelService.ObtenerDistribucionUsuariosEstadosAsync();
+            return Ok(res);
+        }
+
+        // 💡 URL de acceso: api/panel/kpis-usuarios-tiempo
+        [HttpGet("kpis-usuarios-tiempo")]
+        public async Task<IActionResult> GetKpisUsuariosTiempo() {
+            // Delegamos de forma limpia en el servicio usando Dapper
+            var res = await _panelService.ObtenerKpisUsuariosTemporalesAsync();
+            return Ok(res);
+        }
+    }
 }
