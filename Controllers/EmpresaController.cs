@@ -72,6 +72,10 @@ public class EmpresaController : ControllerBase {
     }
 
 
+    // =========================================================================
+    // 🏢 ENDPOINTS DE ANÁLISIS DE EMPRESA ULTRA-OPTIMIZADOS (Milisegundos)
+    // =========================================================================
+
     [HttpGet("analisis/{id}")]
     public async Task<IActionResult> GetAnalisisEmpresa(int id) {
         try {
@@ -81,7 +85,7 @@ public class EmpresaController : ControllerBase {
             using (SqlConnection conn = new SqlConnection(_connectionString)) {
                 await conn.OpenAsync();
 
-                // 1. Obtener la BaseActiva
+                // 1. Obtener la BaseActiva (Consulta maestra ultra-rápida)
                 string sqlMaestra = "SELECT BaseActiva FROM dbo.Empresas WHERE Id = @Id";
                 using (SqlCommand cmd = new SqlCommand(sqlMaestra, conn)) {
                     cmd.Parameters.AddWithValue("@Id", id);
@@ -99,85 +103,69 @@ public class EmpresaController : ControllerBase {
                     return Ok(new { baseDatos = baseActiva, mensaje = "Base de datos no accesible", datos = resultados });
                 }
 
-                // 3. Obtener tablas, TOTAL de filas de la tabla y TAMAÑO total (Para la regla de 3)
-                // Usamos una Tupla para guardar la información de cada tabla
-                var tablasInfo = new List<(string Name, long TotalRows, double TotalSizeMB)>();
+                // 💡 3. LA MAGIA: Un solo script SQL dinámico para evitar el bucle foreach en C#
+                // SQL Server calculará todo en memoria interna de golpe de forma ultra-eficiente
+                string sqlScriptDinamico = @"
+                DECLARE @Sql NVARCHAR(MAX) = '';
 
-                string sqlTablas = @"
-                    SELECT 
-                        t.name, 
-                        MAX(p.rows) AS TotalRowsInTable,
-                        SUM(a.total_pages) * 8.0 / 1024.0 AS TotalSizeMB
-                    FROM sys.tables t 
-                    INNER JOIN sys.columns c ON t.object_id = c.object_id 
-                    INNER JOIN sys.partitions p ON t.object_id = p.object_id AND p.index_id IN (0,1)
-                    INNER JOIN sys.allocation_units a ON p.partition_id = a.container_id
-                    WHERE c.name = 'Id_Empresa'
-                    GROUP BY t.name";
+                SELECT @Sql = @Sql + '
+                SELECT ''' + t.name + ''' AS [Tabla],
+                       COUNT(*) as TotalE,
+                       COALESCE(SUM(CASE WHEN ' + CASE WHEN c2.name IS NOT NULL THEN '[BorradoLogico]' ELSE '0' END + ' = 1 THEN 1 ELSE 0 END), 0) as Elim,
+                       COALESCE(SUM(CASE WHEN ' + CASE WHEN c2.name IS NOT NULL THEN '[BorradoLogico]' ELSE '0' END + ' = 0 OR ' + CASE WHEN c2.name IS NOT NULL THEN '[BorradoLogico]' ELSE '0' END + ' IS NULL THEN 1 ELSE 0 END), 0) as Act,
+                       CAST(' + CAST(MAX(p.rows) AS VARCHAR(20)) + ' AS BIGINT) AS TotalRowsInTable,
+                       CAST(' + CAST(SUM(a.total_pages) * 8.0 / 1024.0 AS VARCHAR(20)) + ' AS FLOAT) AS TotalSizeMB
+                FROM [' + t.name + '] WHERE [Id_Empresa] = @IdEmpresa UNION ALL '
+                FROM sys.tables t 
+                INNER JOIN sys.columns c ON t.object_id = c.object_id 
+                INNER JOIN sys.partitions p ON t.object_id = p.object_id AND p.index_id IN (0,1)
+                INNER JOIN sys.allocation_units a ON p.partition_id = a.container_id
+                LEFT JOIN sys.columns c2 ON t.object_id = c2.object_id AND c2.name = 'BorradoLogico'
+                WHERE c.name = 'Id_Empresa'
+                GROUP BY t.name, c2.name;
 
-                using (SqlCommand cmdT = new SqlCommand(sqlTablas, conn)) {
-                    using (SqlDataReader rdrT = await cmdT.ExecuteReaderAsync()) {
-                        while (await rdrT.ReadAsync()) {
-                            tablasInfo.Add((
-                                rdrT["name"].ToString(),
-                                Convert.ToInt64(rdrT["TotalRowsInTable"]),
-                                Convert.ToDouble(rdrT["TotalSizeMB"])
-                            ));
+                IF LEN(@Sql) > 0
+                BEGIN
+                    SET @Sql = SUBSTRING(@Sql, 1, LEN(@Sql) - 10) + ' ORDER BY [Tabla] ASC'; -- Quitamos el último UNION ALL
+                    EXEC sp_executesql @Sql, N'@IdEmpresa INT', @IdEmpresa = @Id;
+                END
+                ELSE
+                BEGIN
+                    SELECT '''' AS [Tabla], 0 AS TotalE, 0 AS Elim, 0 AS Act, 0 AS TotalRowsInTable, 0.0 AS TotalSizeMB WHERE 1=0;
+                END";
+
+                using (SqlCommand cmdDinamico = new SqlCommand(sqlScriptDinamico, conn)) {
+                    cmdDinamico.Parameters.AddWithValue("@Id", id);
+                    using (SqlDataReader rdr = await cmdDinamico.ExecuteReaderAsync()) {
+                        while (await rdr.ReadAsync()) {
+                            string name = rdr["Tabla"].ToString();
+                            long totalE = Convert.ToInt64(rdr["TotalE"]);
+                            long totalRows = Convert.ToInt64(rdr["TotalRowsInTable"]);
+                            double totalSizeMB = Convert.ToDouble(rdr["TotalSizeMB"]);
+
+                            double pesoCalculado = 0;
+                            if (totalRows > 0 && totalE > 0) {
+                                pesoCalculado = (totalSizeMB / (double)totalRows) * totalE;
+                            }
+
+                            resultados.Add(new {
+                                tabla = name,
+                                activos = Convert.ToInt64(rdr["Act"]),
+                                eliminados = Convert.ToInt64(rdr["Elim"]),
+                                totalEmpresa = totalE,
+                                pesoMB = pesoCalculado
+                            });
                         }
                     }
                 }
 
-                foreach (var tablaInfo in tablasInfo) {
-                    string tabla = tablaInfo.Name;
-                    try {
-                        // Consultamos activos y eliminados específicos para la empresa seleccionada
-                        string sqlE = $@"
-                            IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('[{tabla}]') AND name = 'BorradoLogico')
-                            BEGIN
-                                SELECT 
-                                    COUNT(*) as TotalE,
-                                    COALESCE(SUM(CASE WHEN BorradoLogico = 1 THEN 1 ELSE 0 END), 0) as Elim,
-                                    COALESCE(SUM(CASE WHEN BorradoLogico = 0 OR BorradoLogico IS NULL THEN 1 ELSE 0 END), 0) as Act
-                                FROM [{tabla}] 
-                                WHERE Id_Empresa = @Id
-                            END
-                            ELSE
-                            BEGIN
-                                SELECT COUNT(*) as TotalE, 0 as Elim, COUNT(*) as Act 
-                                FROM [{tabla}] 
-                                WHERE Id_Empresa = @Id
-                            END";
-
-                        using (var cmdE = new SqlCommand(sqlE, conn)) {
-                            cmdE.Parameters.AddWithValue("@Id", id);
-                            using (var rdrE = await cmdE.ExecuteReaderAsync()) {
-                                if (await rdrE.ReadAsync()) {
-                                    long totalE = Convert.ToInt64(rdrE["TotalE"]);
-                                    double pesoCalculado = 0;
-
-                                    // REGLA DE 3: Si la tabla tiene datos, calculamos el peso proporcional
-                                    if (tablaInfo.TotalRows > 0 && totalE > 0) {
-                                        pesoCalculado = (tablaInfo.TotalSizeMB / (double)tablaInfo.TotalRows) * totalE;
-                                    }
-
-                                    resultados.Add(new {
-                                        tabla = tabla,
-                                        activos = Convert.ToInt64(rdrE["Act"]),
-                                        eliminados = Convert.ToInt64(rdrE["Elim"]),
-                                        totalEmpresa = totalE,
-                                        pesoMB = pesoCalculado // <--- Aquí enviamos el dato que Vue estaba esperando
-                                    });
-                                }
-                            }
-                        }
-                    } catch { continue; }
-                }
                 return Ok(new { baseDatos = baseActiva, datos = resultados });
             }
         } catch (Exception ex) {
             return Ok(new { error = true, mensaje = ex.Message });
         }
     }
+
 
     [HttpGet("desglose-negocio/{id}")]
     public async Task<IActionResult> GetDesgloseNegocio(int id) {
@@ -188,7 +176,6 @@ public class EmpresaController : ControllerBase {
             using (SqlConnection conn = new SqlConnection(_connectionString)) {
                 await conn.OpenAsync();
 
-                // 1. Obtener la BaseActiva
                 string sqlMaestra = "SELECT BaseActiva FROM dbo.Empresas WHERE Id = @Id";
                 using (SqlCommand cmd = new SqlCommand(sqlMaestra, conn)) {
                     cmd.Parameters.AddWithValue("@Id", id);
@@ -199,119 +186,87 @@ public class EmpresaController : ControllerBase {
                 if (string.IsNullOrWhiteSpace(baseActiva))
                     return Ok(new { baseDatos = "Sin asignar", datos = resultados });
 
-                // 2. Cambiar a la base de datos de la empresa
                 try {
                     await conn.ChangeDatabaseAsync(baseActiva);
                 } catch {
                     return Ok(new { baseDatos = baseActiva, mensaje = "Base de datos no accesible", datos = resultados });
                 }
 
-                // 3. Consultar FicheroTerceros con control de errores individual
-                try {
-                    string sqlTerceros = @"
-        IF OBJECT_ID('FicheroTerceros', 'U') IS NOT NULL
-        BEGIN
-            -- ¡AQUÍ ESTÁ EL CAMBIO! Quitamos el SubTipo del SELECT y del GROUP BY
-            SELECT Tipo, COUNT(*) AS Total
-            FROM FicheroTerceros 
-            WHERE Id_Empresa = @Id
-            GROUP BY Tipo
-        END";
+                // Obtenemos los tipos de Terceros y Documentos 
+                string sqlUnificada = @"
+            IF OBJECT_ID('FicheroTerceros', 'U') IS NOT NULL
+            BEGIN
+                SELECT 'FicheroTerceros' AS Tabla, Tipo, COUNT(*) AS Total
+                FROM FicheroTerceros WHERE Id_Empresa = @Id AND (BorradoLogico = 0 OR BorradoLogico IS NULL) GROUP BY Tipo
+            END
+            
+            IF OBJECT_ID('Documentos', 'U') IS NOT NULL
+            BEGIN
+                SELECT 'Documentos' AS Tabla, TipoDocumento AS Tipo, COUNT(*) AS Total
+                FROM Documentos WHERE Id_Empresa = @Id AND (BorradoLogico = 0 OR BorradoLogico IS NULL) GROUP BY TipoDocumento
+            END";
 
-                    bool tieneTerceros = false;
-                    using (var cmd = new SqlCommand(sqlTerceros, conn)) {
-                        cmd.Parameters.AddWithValue("@Id", id);
-                        using (var reader = await cmd.ExecuteReaderAsync()) {
-                            while (await reader.ReadAsync()) {
-                                tieneTerceros = true;
-                                int tipo = Convert.ToInt32(reader["Tipo"]);
-                                int total = Convert.ToInt32(reader["Total"]);
-                                string categoria = "Desconocido";
+                // Inicializamos TODOS tus subtipos reales de Terceros a 0
+                var conteoTerceros = new Dictionary<int, int> {
+                { 0, 0 }, { 1, 0 }, { 2, 0 }, { 4, 0 }, { 5, 0 }, { 6, 0 }, { 7, 0 },
+                { 8, 0 }, { 9, 0 }, { 10, 0 }, { 11, 0 }, { 12, 0 }, { 13, 0 }, { 14, 0 },
+                { 15, 0 }, { 16, 0 }, { 17, 0 }, { 18, 0 }, { 19, 0 }, { 20, 0 }, { 21, 0 }, { 99, 0 }
+            };
 
-                                switch (tipo) {
-                                    case 0: categoria = "Cliente"; break;
-                                    case 1: categoria = "Proveedor"; break;
-                                    case 2: categoria = "Aplicador"; break;
-                                    case 4: categoria = "Asesor"; break;
-                                    case 5: categoria = "Representante Legal"; break;
-                                    case 6: categoria = "Taxista"; break;
-                                    case 7: categoria = "Trabajador"; break;
-                                    case 8: categoria = "Vendedor"; break;
-                                    case 9: categoria = "Almacén"; break;
-                                    case 10: categoria = "Sucursal"; break;
-                                    case 11: categoria = "Entidades Administrativas"; break;
-                                    case 12: categoria = "Transportista"; break;
-                                    case 13: categoria = "Agente Transporte"; break;
-                                    case 14: categoria = "Conductor"; break;
-                                    case 15: categoria = "Autorizado"; break;
-                                    case 16: categoria = "Puesto Compra"; break;
-                                    case 17: categoria = "Socio"; break;
-                                    case 18: categoria = "Productor"; break;
-                                    case 19: categoria = "Laboratorio"; break;
-                                    case 20: categoria = "Preparador"; break;
-                                    case 21: categoria = "Empaquetador"; break;
-                                    case 99: categoria = "Sin Determinar"; break;
-                                    default: categoria = $"Otro (Tipo: {tipo})"; break;
-                                }
+                // Inicializamos TODOS tus subtipos reales de Documentos a 0 (¡Incluyendo el 0, 1, 2...!)
+                var conteoDocumentos = new Dictionary<int, int> {
+                { 0, 0 }, { 1, 0 }, { 2, 0 }, { 3, 0 }, { 4, 0 }, { 5, 0 },
+                { 6, 0 }, { 7, 0 }, { 8, 0 }, { 9, 0 }, { 10, 0 }, { 11, 0 }, { 12, 0 }, { 13, 0 }
+            };
 
-                                resultados.Add(new { categoria = categoria, cantidad = total, tabla = "FicheroTerceros" });
+                using (var cmd = new SqlCommand(sqlUnificada, conn)) {
+                    cmd.Parameters.AddWithValue("@Id", id);
+                    using (var reader = await cmd.ExecuteReaderAsync()) {
+
+                        // Rellenamos el diccionario de Terceros con lo que devuelva SQL Server
+                        while (await reader.ReadAsync()) {
+                            int tipo = Convert.ToInt32(reader["Tipo"]);
+                            int total = Convert.ToInt32(reader["Total"]);
+                            if (conteoTerceros.ContainsKey(tipo)) {
+                                conteoTerceros[tipo] = total;
+                            } else {
+                                conteoTerceros[tipo] = total; // Por si existiera un ID extra en BD
                             }
                         }
-                    }
-                    if (!tieneTerceros) resultados.Add(new { categoria = "Sin registros para esta empresa", cantidad = 0, tabla = "FicheroTerceros" });
 
-                } catch (Exception ex) {
-                    resultados.Add(new { categoria = "Error SQL", cantidad = 0, tabla = "FicheroTerceros (" + ex.Message + ")" });
-                }
-
-                // 4. Consultar Documentos con control de errores individual
-                try {
-                    string sqlDocumentos = @"
-        IF OBJECT_ID('Documentos', 'U') IS NOT NULL
-        BEGIN
-            SELECT Tipo, COUNT(*) AS Total
-            FROM Documentos 
-            WHERE Id_Empresa = @Id
-            GROUP BY Tipo
-        END";
-
-                    bool tieneDocumentos = false;
-                    using (var cmd = new SqlCommand(sqlDocumentos, conn)) {
-                        cmd.Parameters.AddWithValue("@Id", id);
-                        using (var reader = await cmd.ExecuteReaderAsync()) {
+                        // Avanzamos al conjunto de resultados de Documentos y rellenamos su diccionario
+                        if (await reader.NextResultAsync()) {
                             while (await reader.ReadAsync()) {
-                                tieneDocumentos = true;
                                 int tipo = reader["Tipo"] != DBNull.Value ? Convert.ToInt32(reader["Tipo"]) : -1;
                                 int total = Convert.ToInt32(reader["Total"]);
-
-                                string categoria = $"Documento Tipo {tipo}";
-
-                                // ¡AQUÍ ESTÁ LA MAGIA DEL ENUM DEL PROFESOR!
-                                switch (tipo) {
-                                    case 0: categoria = "Facturas"; break;
-                                    case 1: categoria = "Pedidos"; break;
-                                    case 2: categoria = "Albaranes"; break;
-                                    case 3: categoria = "Presupuestos"; break;
-                                    case 4: categoria = "Contratos"; break;
-                                    case 5: categoria = "Partes de caja"; break;
-                                    case 6: categoria = "Inventarios"; break;
-                                    case 7: categoria = "Bajas"; break;
-                                    case 8: categoria = "Traspasos"; break;
-                                    case 9: categoria = "Fabricación"; break;
-                                    case 10: categoria = "Despieces"; break;
-                                    case 11: categoria = "Liquidaciones"; break;
-                                    case 12: categoria = "Partes de trabajo"; break;
-                                    case 13: categoria = "Órdenes de trabajo"; break;
+                                if (conteoDocumentos.ContainsKey(tipo)) {
+                                    conteoDocumentos[tipo] = total;
+                                } else if (tipo != -1) {
+                                    conteoDocumentos[tipo] = total;
                                 }
-
-                                resultados.Add(new { categoria = categoria, cantidad = total, tabla = "Documentos" });
                             }
                         }
                     }
-                    if (!tieneDocumentos) resultados.Add(new { categoria = "Sin registros para esta empresa", cantidad = 0, tabla = "Documentos" });
+                }
 
-                } catch (Exception ex) {
-                    resultados.Add(new { categoria = "Error SQL: Revisa columnas", cantidad = 0, tabla = "Documentos (" + ex.Message + ")" });
+                // Añadimos al JSON todos los Terceros con su mapeo de texto correcto
+                foreach (var kvp in conteoTerceros) {
+                    string categoria = MapearTipoTercero(kvp.Key);
+                    resultados.Add(new {
+                        categoria = categoria,
+                        cantidad = kvp.Value,
+                        tabla = "FicheroTerceros"
+                    });
+                }
+
+                // Añadimos al JSON todos los Documentos 
+                foreach (var kvp in conteoDocumentos) {
+                    string categoria = MapearTipoDocumento(kvp.Key);
+                    resultados.Add(new {
+                        categoria = categoria,
+                        cantidad = kvp.Value,
+                        tabla = "Documentos"
+                    });
                 }
 
                 return Ok(new { baseDatos = baseActiva, datos = resultados });
@@ -321,4 +276,53 @@ public class EmpresaController : ControllerBase {
         }
     }
 
-}
+    // MÉTODOS AUXILIARES DE MAPEO (Para limpiar el código de switch/case infinitos)
+    private static string MapearTipoTercero(int tipo) {
+        return tipo switch {
+            0 => "Cliente",
+            1 => "Proveedor",
+            2 => "Aplicador",
+            4 => "Asesor",
+            5 => "Representante Legal",
+            6 => "Taxista",
+            7 => "Trabajador",
+            8 => "Vendedor",
+            9 => "Almacén",
+            10 => "Sucursal",
+            11 => "Entidades Administrativas",
+            12 => "Transportista",
+            13 => "Agente Transporte",
+            14 => "Conductor",
+            15 => "Autorizado",
+            16 => "Puesto Compra",
+            17 => "Socio",
+            18 => "Productor",
+            19 => "Laboratorio",
+            20 => "Preparador",
+            21 => "Empaquetador",
+            99 => "Sin Determinar",
+            _ => $"Otro (Tipo: {tipo})"
+        };
+    }
+
+    private static string MapearTipoDocumento(int tipo) {
+        return tipo switch {
+            0 => "Facturas",
+            1 => "Pedidos",
+            2 => "Albaranes",
+            3 => "Presupuestos",
+            4 => "Contratos",
+            5 => "Partes de caja",
+            6 => "Inventarios",
+            7 => "Bajas",
+            8 => "Traspasos",
+            9 => "Fabricación",
+            10 => "Despieces",
+            11 => "Liquidaciones",
+            12 => "Partes de trabajo",
+            13 => "Órdenes de trabajo",
+            _ => $"Documento Tipo {tipo}"
+        };
+    }
+
+}   
