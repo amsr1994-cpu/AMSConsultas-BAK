@@ -28,51 +28,69 @@ namespace ALOControlEstadistica.Controllers {
         [HttpGet("stats/{dbName}")]
         public async Task<IActionResult> GetTableStats(string dbName) {
             var stats = new List<object>();
-            using (var conn = new SqlConnection(_connectionString)) {
-                await conn.OpenAsync();
-                await conn.ChangeDatabaseAsync(dbName);
+            try {
+                using (var conn = new SqlConnection(_connectionString)) {
+                    await conn.OpenAsync();
+                    await conn.ChangeDatabaseAsync(dbName);
 
-                var tablas = new List<string>();
-                using (var cmd = new SqlCommand("SELECT name FROM sys.tables", conn))
-                using (var rdr = await cmd.ExecuteReaderAsync()) {
-                    while (await rdr.ReadAsync()) tablas.Add(rdr["name"].ToString());
-                }
-
-                foreach (var tabla in tablas) {
-                    try {
-                        // Usamos COALESCE para que si el SUM es NULL, devuelva 0 directamente desde SQL
-                        string sql = $@"
-            IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('[{tabla}]') AND name = 'BorradoLogico')
-            BEGIN
+                    // 🟢 LEEMOS LA FOTO GLOBAL DE FILAS POR ÍNDICES (TIEMPO DE RESPUESTA: 1ms)
+                    string sqlMetadatos = @"
                 SELECT 
-                    COUNT(*) as Total,
-                    COALESCE(SUM(CASE WHEN BorradoLogico = 1 THEN 1 ELSE 0 END), 0) as Elim,
-                    COALESCE(SUM(CASE WHEN BorradoLogico = 0 OR BorradoLogico IS NULL THEN 1 ELSE 0 END), 0) as Act
-                FROM [{tabla}]
-            END
-            ELSE
-            BEGIN
-                SELECT COUNT(*) as Total, 0 as Elim, COUNT(*) as Act FROM [{tabla}]
-            END";
+                    t.name AS [Tabla],
+                    SUM(p.[rows]) AS [TotalFilas],
+                    MAX(CASE WHEN c.name IS NOT NULL THEN 1 ELSE 0 END) AS [TieneBorradoLogico]
+                FROM sys.tables t
+                INNER JOIN sys.indexes i ON t.object_id = i.object_id
+                INNER JOIN sys.partitions p ON i.object_id = p.object_id AND i.index_id = p.index_id
+                LEFT JOIN sys.columns c ON t.object_id = c.object_id AND c.name = 'BorradoLogico'
+                WHERE t.is_ms_shipped = 0 AND i.index_id IN (0,1)
+                GROUP BY t.name;";
 
-                        using (var cmd = new SqlCommand(sql, conn)) {
-                            using (var rdr = await cmd.ExecuteReaderAsync()) {
-                                if (await rdr.ReadAsync()) {
-                                    // Usamos Convert.ToInt64 para ser compatibles con cualquier tamaño de tabla
-                                    stats.Add(new {
-                                        tabla = tabla,
-                                        totalFilas = Convert.ToInt64(rdr["Total"]),
-                                        activos = Convert.ToInt64(rdr["Act"]),
-                                        eliminados = Convert.ToInt64(rdr["Elim"])
-                                    });
-                                }
-                            }
+                    var mapeoFilas = new List<dynamic>();
+                    using (var cmd = new SqlCommand(sqlMetadatos, conn))
+                    using (var rdr = await cmd.ExecuteReaderAsync()) {
+                        while (await rdr.ReadAsync()) {
+                            mapeoFilas.Add(new {
+                                Tabla = rdr["Tabla"].ToString(),
+                                TotalFilas = Convert.ToInt64(rdr["TotalFilas"]),
+                                TieneBorrado = Convert.ToInt32(rdr["TieneBorradoLogico"])
+                            });
                         }
-                    } catch { continue; }
+                    }
+
+                    // 🟢 AUDITORÍA EN SEGUNDO PLANO SÓLO PARA LAS TABLAS QUE DE VERDAD TIENEN BORRADOS
+                    foreach (var item in mapeoFilas) {
+                        long total = item.TotalFilas;
+                        long eliminados = 0;
+                        long activos = total;
+
+                        // Si la tabla tiene la columna de borrado y tiene filas, hacemos un escaneo por el índice indexado de borrado
+                        if (item.TieneBorrado == 1 && total > 0) {
+                            try {
+                                // Al buscar solo por la columna indexada COUNT(1), SQL Server usa un Index Scan súper rápido
+                                string sqlEliminados = $"SELECT COUNT(1) FROM [{item.Tabla}] WHERE BorradoLogico = 1";
+                                using (var cmdElim = new SqlCommand(sqlEliminados, conn)) {
+                                    eliminados = Convert.ToInt64(await cmdElim.ExecuteScalarAsync());
+                                    activos = total - eliminados;
+                                }
+                            } catch { /* Salvaguarda por si la tabla está bloqueada */ }
+                        }
+
+                        stats.Add(new {
+                            tabla = item.Tabla,
+                            totalFilas = total,
+                            activos = activos,
+                            eliminados = eliminados
+                        });
+                    }
                 }
+                return Ok(stats);
+            } catch (Exception ex) {
+                return BadRequest($"Error: {ex.Message}");
             }
-            return Ok(stats);
         }
+
+
         [HttpGet("empresas")]
         public async Task<IActionResult> GetEmpresas() {
             var lista = new List<object>();

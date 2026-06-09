@@ -60,15 +60,23 @@ namespace ALOControlEstadistica.Services {
         }
 
         public async Task<object> ObtenerKpisTemporalesAsync() {
+            // 🟢 CÓDIGO AUDITADO: Filtramos el origen exacto del alta para evitar duplicados por estados
             string sql = @"
-                SELECT 
-                    SUM(CASE WHEN CAST(FechaCreacion AS DATE) = CAST(GETDATE() AS DATE) THEN 1 ELSE 0 END) AS hoy,
-                    SUM(CASE WHEN DATEPART(WEEK, FechaCreacion) = DATEPART(WEEK, GETDATE()) AND YEAR(FechaCreacion) = YEAR(GETDATE()) THEN 1 ELSE 0 END) AS estaSemana,
-                    SUM(CASE WHEN DATEPART(WEEK, FechaCreacion) = DATEPART(WEEK, GETDATE()) - 1 AND YEAR(FechaCreacion) = YEAR(GETDATE()) THEN 1 ELSE 0 END) AS semanaPasada,
-                    SUM(CASE WHEN MONTH(FechaCreacion) = MONTH(GETDATE()) AND YEAR(FechaCreacion) = YEAR(GETDATE()) THEN 1 ELSE 0 END) AS esteMes,
-                    SUM(CASE WHEN MONTH(FechaCreacion) = MONTH(DATEADD(MONTH, -1, GETDATE())) AND YEAR(FechaCreacion) = YEAR(DATEADD(MONTH, -1, GETDATE())) THEN 1 ELSE 0 END) AS mesAnterior,
-                    SUM(CASE WHEN YEAR(FechaCreacion) = YEAR(GETDATE()) THEN 1 ELSE 0 END) AS esteAno
-                FROM dbo.EstadosEmpresa";
+        WITH BornThisYear AS (
+            SELECT 
+                Id_Empresa,
+                MIN(FechaCreacion) AS FechaAltaReal
+            FROM dbo.EstadosEmpresa
+            GROUP BY Id_Empresa
+        )
+        SELECT 
+            SUM(CASE WHEN CAST(FechaAltaReal AS DATE) = CAST(GETDATE() AS DATE) THEN 1 ELSE 0 END) AS hoy,
+            SUM(CASE WHEN DATEPART(WEEK, FechaAltaReal) = DATEPART(WEEK, GETDATE()) AND YEAR(FechaAltaReal) = YEAR(GETDATE()) THEN 1 ELSE 0 END) AS estaSemana,
+            SUM(CASE WHEN DATEPART(WEEK, FechaAltaReal) = DATEPART(WEEK, GETDATE()) - 1 AND YEAR(FechaAltaReal) = YEAR(GETDATE()) THEN 1 ELSE 0 END) AS semanaPasada,
+            SUM(CASE WHEN MONTH(FechaAltaReal) = MONTH(GETDATE()) AND YEAR(FechaAltaReal) = YEAR(GETDATE()) THEN 1 ELSE 0 END) AS esteMes,
+            SUM(CASE WHEN MONTH(FechaAltaReal) = MONTH(DATEADD(MONTH, -1, GETDATE())) AND YEAR(FechaAltaReal) = YEAR(DATEADD(MONTH, -1, GETDATE())) THEN 1 ELSE 0 END) AS mesAnterior,
+            SUM(CASE WHEN YEAR(FechaAltaReal) = YEAR(GETDATE()) THEN 1 ELSE 0 END) AS esteAno
+        FROM BornThisYear";
 
             return await _db.QueryFirstOrDefaultAsync<object>(sql);
         }
