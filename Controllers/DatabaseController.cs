@@ -1,50 +1,75 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 
 namespace ALOControlEstadistica.Controllers {
     [ApiController]
     [Route("api/[controller]")]
     public class DatabaseController : ControllerBase {
+        // 🔒 Cadena de conexión centralizada hacia el servidor de bases de datos
         private readonly string _connectionString = "Server=beta.amsystem.es;Database=AMSYSTEMRegistroCloud;User Id=sa;Password=Mk810osd12345;TrustServerCertificate=True;";
 
-        // PANEL Y ESTADÍSTICAS (Base de datos Master)
+        // ==========================================================================
+        // 🏢 SECCIÓN 1: MONITORIZACIÓN GLOBAL DE TABLAS (DASHBOARD PRINCIPAL)
+        // ==========================================================================
+
+       
+        /// GET: api/database/list
+        /// Recupera un listado con los nombres de todas las bases de datos del servidor,
+        /// saltándose las del sistema nativo de Microsoft (master, model, msdb, tempdb).
+        
         [HttpGet("list")]
         public async Task<IActionResult> GetDatabases() {
             var dbs = new List<string>();
             try {
                 using (var conn = new SqlConnection(_connectionString)) {
                     await conn.OpenAsync();
-                    // La tabla correcta para listar bases de datos en SQL Server es sys.databases
+
+                    // Excluimos las primeras 4 bases de datos internas del motor de SQL Server
                     var query = "SELECT name FROM sys.databases WHERE database_id > 4";
+
                     using (var cmd = new SqlCommand(query, conn))
                     using (var reader = await cmd.ExecuteReaderAsync()) {
-                        while (await reader.ReadAsync()) dbs.Add(reader.GetString(0));
+                        while (await reader.ReadAsync()) {
+                            dbs.Add(reader.GetString(0));
+                        }
                     }
                 }
                 return Ok(dbs);
-            } catch (Exception ex) { return BadRequest(ex.Message); }
+            } catch (Exception ex) {
+                return BadRequest(ex.Message);
+            }
         }
 
+       
+        /// GET: api/database/stats/{dbName}
+        /// Lógica de alto rendimiento para contar el volumen de filas de todas las tablas de una BD.
+        /// No hace COUNT(*) físicos pesados; lee los metadatos de los índices en la memoria RAM del servidor.
+        
         [HttpGet("stats/{dbName}")]
         public async Task<IActionResult> GetTableStats(string dbName) {
             var stats = new List<object>();
             try {
                 using (var conn = new SqlConnection(_connectionString)) {
                     await conn.OpenAsync();
+                    // Forzamos al hilo de conexión a saltar al contexto de la BD seleccionada en Vue
                     await conn.ChangeDatabaseAsync(dbName);
 
-                    // 🟢 LEEMOS LA FOTO GLOBAL DE FILAS POR ÍNDICES (TIEMPO DE RESPUESTA: 1ms)
+                    // ⚡ FOTO GLOBAL: Consulta a catálogos del sistema para saber el peso de las tablas.
+                    // LEFT JOIN a sys.columns mapea dinámicamente si la tabla implementa borrado lógico.
                     string sqlMetadatos = @"
-                SELECT 
-                    t.name AS [Tabla],
-                    SUM(p.[rows]) AS [TotalFilas],
-                    MAX(CASE WHEN c.name IS NOT NULL THEN 1 ELSE 0 END) AS [TieneBorradoLogico]
-                FROM sys.tables t
-                INNER JOIN sys.indexes i ON t.object_id = i.object_id
-                INNER JOIN sys.partitions p ON i.object_id = p.object_id AND i.index_id = p.index_id
-                LEFT JOIN sys.columns c ON t.object_id = c.object_id AND c.name = 'BorradoLogico'
-                WHERE t.is_ms_shipped = 0 AND i.index_id IN (0,1)
-                GROUP BY t.name;";
+                        SELECT 
+                            t.name AS [Tabla],
+                            SUM(p.[rows]) AS [TotalFilas],
+                            MAX(CASE WHEN c.name IS NOT NULL THEN 1 ELSE 0 END) AS [TieneBorradoLogico]
+                        FROM sys.tables t
+                        INNER JOIN sys.indexes i ON t.object_id = i.object_id
+                        INNER JOIN sys.partitions p ON i.object_id = p.object_id AND i.index_id = p.index_id
+                        LEFT JOIN sys.columns c ON t.object_id = c.object_id AND c.name = 'BorradoLogico'
+                        WHERE t.is_ms_shipped = 0 AND i.index_id IN (0,1)
+                        GROUP BY t.name;";
 
                     var mapeoFilas = new List<dynamic>();
                     using (var cmd = new SqlCommand(sqlMetadatos, conn))
@@ -58,24 +83,25 @@ namespace ALOControlEstadistica.Controllers {
                         }
                     }
 
-                    // 🟢 AUDITORÍA EN SEGUNDO PLANO SÓLO PARA LAS TABLAS QUE DE VERDAD TIENEN BORRADOS
+                    // ⚡ CONTEO FILTRADO: Ejecuta una micro-query ultra rápida de recuento de borrados
+                    // EXCLUSIVAMENTE sobre las tablas que sí manejan la columna 'BorradoLogico'.
                     foreach (var item in mapeoFilas) {
                         long total = item.TotalFilas;
                         long eliminados = 0;
                         long activos = total;
 
-                        // Si la tabla tiene la columna de borrado y tiene filas, hacemos un escaneo por el índice indexado de borrado
                         if (item.TieneBorrado == 1 && total > 0) {
                             try {
-                                // Al buscar solo por la columna indexada COUNT(1), SQL Server usa un Index Scan súper rápido
+                                // SQL Server usa un 'Index Scan' sobre la columna de borrado, respondiendo en 0ms
                                 string sqlEliminados = $"SELECT COUNT(1) FROM [{item.Tabla}] WHERE BorradoLogico = 1";
                                 using (var cmdElim = new SqlCommand(sqlEliminados, conn)) {
                                     eliminados = Convert.ToInt64(await cmdElim.ExecuteScalarAsync());
                                     activos = total - eliminados;
                                 }
-                            } catch { /* Salvaguarda por si la tabla está bloqueada */ }
+                            } catch { /* Salvaguarda por si la tabla se bloquea en producción */ }
                         }
 
+                        // Mapeamos el objeto con las propiedades en minúscula exacta que espera Vue 3
                         stats.Add(new {
                             tabla = item.Tabla,
                             totalFilas = total,
@@ -90,7 +116,10 @@ namespace ALOControlEstadistica.Controllers {
             }
         }
 
-
+        
+        /// GET: api/database/empresas
+        /// Recupera un listado plano de códigos y nombres comerciales de empresas del almacén máster.
+        
         [HttpGet("empresas")]
         public async Task<IActionResult> GetEmpresas() {
             var lista = new List<object>();
@@ -98,7 +127,6 @@ namespace ALOControlEstadistica.Controllers {
                 using (var connection = new SqlConnection(_connectionString)) {
                     await connection.OpenAsync();
 
-                    // Usamos USE para forzar el contexto y luego la query
                     var query = "USE AMSYSTEMRegistroCloud; SELECT cd_empresa, nombre_empresa FROM dbo.Empresas ORDER BY nombre_empresa";
 
                     using (var command = new SqlCommand(query, connection))
@@ -117,13 +145,15 @@ namespace ALOControlEstadistica.Controllers {
             }
         }
 
+        // ==========================================================================
+        // 💾 SECCIÓN 2: ANALÍTICA DE DISCOS Y ALMACENAMIENTO (QUERIES DEL JEFE)
+        // ==========================================================================
 
-
-        // --------------------------------------------------------
-        // QUERIES DEL JEFE: ESTADO DE DISCOS Y VOLÚMENES
-        // --------------------------------------------------------
-
-        // QUERY 1: Resumen general de los discos
+       
+        /// GET: api/database/disk-summary
+        /// Interroga a las funciones dinámicas del sistema operativo (sys.dm_os_volume_stats)
+        /// para calcular el espacio total, espacio libre y porcentaje de salud de los discos duros del servidor.
+        
         [HttpGet("disk-summary")]
         public async Task<IActionResult> GetDiskSummary() {
             var resultados = new List<object>();
@@ -159,10 +189,15 @@ namespace ALOControlEstadistica.Controllers {
                     }
                 }
                 return Ok(resultados);
-            } catch (Exception ex) { return BadRequest(ex.Message); }
+            } catch (Exception ex) {
+                return BadRequest(ex.Message);
+            }
         }
 
-        // QUERY 2: Tamaño de las Bases de Datos por Disco
+       
+        /// GET: api/database/db-drive-sizes
+        /// Muestra el tamaño que ocupa cada base de datos (datos + transacciones) desglosado por unidad de disco.
+        
         [HttpGet("db-drive-sizes")]
         public async Task<IActionResult> GetDbDriveSizes() {
             var resultados = new List<object>();
@@ -195,10 +230,15 @@ namespace ALOControlEstadistica.Controllers {
                     }
                 }
                 return Ok(resultados);
-            } catch (Exception ex) { return BadRequest(ex.Message); }
+            } catch (Exception ex) {
+                return BadRequest(ex.Message);
+            }
         }
 
-        // QUERY 3: Vista combinada detallada (Tamaño BD + Espacio Libre)
+        
+        /// GET: api/database/db-drive-details
+        /// Genera un informe exhaustivo unificando las cuotas ocupadas de las BDs junto con el espacio libre del disco físico.
+       
         [HttpGet("db-drive-details")]
         public async Task<IActionResult> GetDbDriveDetails() {
             var resultados = new List<object>();
@@ -238,10 +278,15 @@ namespace ALOControlEstadistica.Controllers {
                     }
                 }
                 return Ok(resultados);
-            } catch (Exception ex) { return BadRequest(ex.Message); }
+            } catch (Exception ex) {
+                return BadRequest(ex.Message);
+            }
         }
 
-        // QUERY 4: Estado de Salud (Ideal para tarjetas con colores: OK/ADVERTENCIA/CRÍTICO)
+        
+        /// GET: api/database/disk-health
+        /// Devuelve un semáforo de estado de salud de discos duro basado en porcentajes de holgura (OK, ADVERTENCIA, CRITICO).
+        
         [HttpGet("disk-health")]
         public async Task<IActionResult> GetDiskHealth() {
             var resultados = new List<object>();
@@ -272,66 +317,64 @@ namespace ALOControlEstadistica.Controllers {
                                 libreMB = reader["Libre_MB"].ToString(),
                                 porcentajeLibre = reader["Porcentaje_Libre"].ToString(),
                                 porcentajeUsado = reader["Porcentaje_Usado"].ToString(),
-                                estado = reader["Estado"].ToString() // "OK", "ADVERTENCIA", "CRITICO"
+                                estado = reader["Estado"].ToString()
                             });
                         }
                     }
                 }
                 return Ok(resultados);
-            } catch (Exception ex) { return BadRequest(ex.Message); }
+            } catch (Exception ex) {
+                return BadRequest(ex.Message);
+            }
         }
-    
 
-
-
-[HttpGet("size-stats")]
+        
+        /// GET: api/database/size-stats
+        /// Lógica analítica compleja. Lanza un iterador dinámico global (sp_MSforeachdb) para medir el espacio libre
+        /// real de los archivos internos de transacciones y datos, y luego lo cruza mapeando la densidad de empresas por base de datos.
+        
+        [HttpGet("size-stats")]
         public async Task<IActionResult> GetDatabaseSizeStats() {
             var resultados = new List<object>();
             try {
                 using (var conn = new SqlConnection(_connectionString)) {
                     await conn.OpenAsync();
-                    // Esta consulta es un poco más avanzada. Crea una tabla temporal, 
-                    // revisa el espacio libre de TODAS las BDs y luego cruza los datos con la tabla de Empresas.
+
                     string query = @"
-    -- 1. Obligamos a la tabla temporal a usar la misma configuración de texto que el servidor
-    CREATE TABLE #DbStats (DbName NVARCHAR(128) COLLATE DATABASE_DEFAULT, FreeSpaceMB FLOAT);
-    
-    EXEC sp_MSforeachdb 'USE [?]; 
-    INSERT INTO #DbStats 
-    SELECT ''?'', SUM(size/128.0) - SUM(FILEPROPERTY(name, ''SpaceUsed'')/128.0) 
-    FROM sys.database_files;';
+                        CREATE TABLE #DbStats (DbName NVARCHAR(128) COLLATE DATABASE_DEFAULT, FreeSpaceMB FLOAT);
+                        
+                        EXEC sp_MSforeachdb 'USE [?]; 
+                        INSERT INTO #DbStats 
+                        SELECT ''?'', SUM(size/128.0) - SUM(FILEPROPERTY(name, ''SpaceUsed'')/128.0) 
+                        FROM sys.database_files;';
 
-    SELECT  
-        d.name AS BaseDeDatos, 
-        SUM(CASE WHEN mf.type_desc = 'ROWS' THEN mf.size * 8 / 1024.0 ELSE 0 END) AS Datos_MB, 
-        SUM(CASE WHEN mf.type_desc = 'LOG' THEN mf.size * 8 / 1024.0 ELSE 0 END) AS Log_MB, 
-        SUM(mf.size * 8 / 1024.0) AS TamañoTotal_MB, 
-        SUM(mf.size * 8 / 1024.0 / 1024.0) AS TamañoTotal_GB,
-        MAX(ISNULL(ds.FreeSpaceMB, 0)) / 1024.0 AS EspacioLibre_GB,
-        MAX(ISNULL(e.NumEmpresas, 0)) AS EmpresasPorBD
-    FROM sys.master_files mf 
-    INNER JOIN sys.databases d ON mf.database_id = d.database_id 
-    -- 2. Forzamos la misma intercalación en los cruces (JOIN)
-    LEFT JOIN #DbStats ds ON d.name COLLATE DATABASE_DEFAULT = ds.DbName COLLATE DATABASE_DEFAULT
-    LEFT JOIN (
-        SELECT BaseActiva COLLATE DATABASE_DEFAULT as BaseActiva, COUNT(*) as NumEmpresas 
-        FROM AMSYSTEMRegistroCloud.dbo.Empresas 
-        GROUP BY BaseActiva
-    ) e ON d.name COLLATE DATABASE_DEFAULT = e.BaseActiva
-    WHERE d.database_id > 4
-    GROUP BY d.name 
-    ORDER BY TamañoTotal_MB DESC;
+                        SELECT  
+                            d.name AS BaseDeDatos, 
+                            SUM(CASE WHEN mf.type_desc = 'ROWS' THEN mf.size * 8 / 1024.0 ELSE 0 END) AS Datos_MB, 
+                            SUM(CASE WHEN mf.type_desc = 'LOG' THEN mf.size * 8 / 1024.0 ELSE 0 END) AS Log_MB, 
+                            SUM(mf.size * 8 / 1024.0) AS TamañoTotal_MB, 
+                            SUM(mf.size * 8 / 1024.0 / 1024.0) AS TamañoTotal_GB,
+                            MAX(ISNULL(ds.FreeSpaceMB, 0)) / 1024.0 AS EspacioLibre_GB,
+                            MAX(ISNULL(e.NumEmpresas, 0)) AS EmpresasPorBD
+                        FROM sys.master_files mf 
+                        INNER JOIN sys.databases d ON mf.database_id = d.database_id 
+                        LEFT JOIN #DbStats ds ON d.name COLLATE DATABASE_DEFAULT = ds.DbName COLLATE DATABASE_DEFAULT
+                        LEFT JOIN (
+                            SELECT BaseActiva COLLATE DATABASE_DEFAULT as BaseActiva, COUNT(*) as NumEmpresas 
+                            FROM AMSYSTEMRegistroCloud.dbo.Empresas 
+                            GROUP BY BaseActiva
+                        ) e ON d.name COLLATE DATABASE_DEFAULT = e.BaseActiva
+                        WHERE d.database_id > 4
+                        GROUP BY d.name 
+                        ORDER BY TamañoTotal_MB DESC;
 
-    DROP TABLE #DbStats;
-";
+                        DROP TABLE #DbStats;";
 
                     using (var cmd = new SqlCommand(query, conn))
                     using (var reader = await cmd.ExecuteReaderAsync()) {
                         while (await reader.ReadAsync()) {
                             int numEmpresas = Convert.ToInt32(reader["EmpresasPorBD"]);
                             double tamañoTotalGb = Convert.ToDouble(reader["TamañoTotal_GB"]);
-
-                            // Calculamos el peso por empresa (evitando dividir por 0)
                             double pesoMedio = numEmpresas > 0 ? tamañoTotalGb / numEmpresas : 0;
 
                             resultados.Add(new {
@@ -348,8 +391,214 @@ namespace ALOControlEstadistica.Controllers {
                     }
                 }
                 return Ok(resultados);
-            } catch (Exception ex) { return BadRequest(ex.Message); }
+            } catch (Exception ex) {
+                return BadRequest(ex.Message);
+            } // 🟢 CORRECCIÓN: Se añade el cierre de bloque que faltaba en tu código original
         }
-    }
-    
-    }
+
+        // ==========================================================================
+        // 🚀 SECCIÓN 3: CONTROL ANALÍTICO DE PRODUCCIÓN (GESTIÓN ERP AMERP)
+        // ==========================================================================
+
+        
+        /// GET: api/database/list-amerp
+        /// Filtra la lista de catálogos del servidor para aislar y devolver únicamente
+        /// los entornos de producción que cumplan el patrón del nombre 'AMERP%'.
+        
+        [HttpGet("list-amerp")]
+        public async Task<IActionResult> GetAmerpDatabaseList() {
+            try {
+                var dbs = new List<string>();
+                using (var conn = new SqlConnection(_connectionString)) {
+                    await conn.OpenAsync();
+
+                    //state = 0 garantiza que la BDD está ONLINE y accesible
+                    string sql = "SELECT name FROM sys.databases WHERE name LIKE 'AMERP%' AND state = 0 ORDER BY name;";
+
+                    using (var cmd = new SqlCommand(sql, conn))
+                    using (var rdr = await cmd.ExecuteReaderAsync()) {
+                        while (await rdr.ReadAsync()) {
+                            dbs.Add(rdr["name"].ToString());
+                        }
+                    }
+                }
+                return Ok(dbs);
+            } catch (Exception ex) {
+                return BadRequest($"Error al listar BDDs AMERP: {ex.Message}");
+            }
+        }
+
+
+        /// GET: api/database/stats-documentos/{dbName}
+        /// Cuenta de forma agrupada los documentos asociados a cada empresa dentro de la BDD AMERP elegida.
+
+
+        [HttpGet("stats-documentos/{dbName}")]
+        public async Task<IActionResult> GetEmpresaDocumentosStats(string dbName) {
+            long totalDocumentosGenerales = 0;
+
+            try {
+                if (string.IsNullOrEmpty(dbName)) {
+                    return BadRequest("El nombre de la base de datos no puede estar vacío.");
+                }
+
+                // Validación de seguridad para el nombre de la BBDD
+                if (!System.Text.RegularExpressions.Regex.IsMatch(dbName, @"^[a-zA-Z0-9_]+$")) {
+                    return BadRequest("Nombre de base de datos no válido.");
+                }
+
+                // Empresas de AMSystemRegistroCloud
+                var listaEmpresasCentral = new List<Tuple<string, string>>();
+
+                // Documentos agrupados por empresa
+                var dictDocumentos = new Dictionary<string, long>();
+
+                // Lista temporal para calcular porcentajes después
+                var empresasTemp = new List<(string EmpresaId, string EmpresaNombre, long TotalDocumentos)>();
+
+                // 🟢 NUEVO: Lista temporal para almacenar el desglose de tipologías mapeadas en SSMS
+                var tiposTemp = new List<(string Nombre, long Total)>();
+
+                using (var conn = new SqlConnection(_connectionString)) {
+                    await conn.OpenAsync();
+
+                    // 1️- Empresas asociadas a la BBDD
+                    string sqlEmpresas = @"
+                SELECT 
+                    CAST(Id AS VARCHAR(50)) AS Id,
+                    Nombre
+                FROM AMSystemRegistroCloud.dbo.Empresas
+                WHERE LTRIM(RTRIM(UPPER(BaseActiva))) = LTRIM(RTRIM(UPPER(@DbName)));";
+
+                    using (var cmd = new SqlCommand(sqlEmpresas, conn)) {
+                        cmd.Parameters.AddWithValue("@DbName", dbName);
+
+                        using (var rdr = await cmd.ExecuteReaderAsync()) {
+                            while (await rdr.ReadAsync()) {
+                                listaEmpresasCentral.Add(
+                                    new Tuple<string, string>(
+                                        rdr["Id"].ToString(),
+                                        rdr["Nombre"].ToString()
+                                    )
+                                );
+                            }
+                        }
+                    }
+
+                    // 2️- Conteo de documentos agrupados por empresa
+                    string sqlDocs = $@"
+                SELECT
+                    CAST(Id_Empresa AS VARCHAR(50)) AS Id_Empresa,
+                    COUNT(*) AS Total
+                FROM [{dbName}].dbo.Documentos
+                WHERE Id_Empresa IS NOT NULL
+                GROUP BY Id_Empresa;";
+
+                    using (var cmd = new SqlCommand(sqlDocs, conn)) {
+                        cmd.CommandTimeout = 60;
+
+                        using (var rdr = await cmd.ExecuteReaderAsync()) {
+                            while (await rdr.ReadAsync()) {
+                                string idEmp = rdr["Id_Empresa"].ToString();
+                                long total = Convert.ToInt64(rdr["Total"]);
+
+                                dictDocumentos[idEmp] = total;
+                            }
+                        }
+                    }
+
+                    // 🟢 2.5 - NUEVO: Conteo de documentos agrupados por tipo numérico traducido (Validado en SSMS)
+                    string sqlTipos = $@"
+                SELECT
+                    CASE 
+                        WHEN Tipo = 0 THEN 'Albaranes'
+                        WHEN Tipo = 1 THEN 'Facturas'
+                        WHEN Tipo = 3 THEN 'Presupuestos'
+                        WHEN Tipo = 4 THEN 'Pedidos'
+                        WHEN Tipo = 5 THEN 'Otros Documentos'
+                        WHEN Tipo IS NULL THEN 'Sin Clasificar'
+                        ELSE 'Tipo ' + CAST(Tipo AS VARCHAR(10))
+                    END AS TipoDoc,
+                    COUNT(*) AS Total
+                FROM [{dbName}].dbo.Documentos
+                GROUP BY Tipo
+                ORDER BY Total DESC;";
+
+                    using (var cmd = new SqlCommand(sqlTipos, conn)) {
+                        cmd.CommandTimeout = 60;
+
+                        using (var rdr = await cmd.ExecuteReaderAsync()) {
+                            while (await rdr.ReadAsync()) {
+                                tiposTemp.Add((
+                                    rdr["TipoDoc"].ToString(),
+                                    Convert.ToInt64(rdr["Total"])
+                                ));
+                            }
+                        }
+                    }
+                }
+
+                // 3️- Primera pasada: calcular total general
+                foreach (var emp in listaEmpresasCentral) {
+                    string empresaId = emp.Item1;
+                    string empresaNombre = emp.Item2;
+
+                    long totalDocs = dictDocumentos.TryGetValue(
+                        empresaId,
+                        out long docs
+                    )
+                    ? docs
+                    : 0;
+
+                    totalDocumentosGenerales += totalDocs;
+
+                    empresasTemp.Add((
+                        empresaId,
+                        empresaNombre,
+                        totalDocs
+                    ));
+                }
+
+                // 4️- Segunda pasada: calcular porcentajes de empresas
+                var empresasList = empresasTemp
+                    .Select(emp => new {
+                        empresaId = emp.EmpresaId,
+                        empresaNombre = emp.EmpresaNombre,
+                        totalDocumentos = emp.TotalDocumentos,
+                        porcentaje = totalDocumentosGenerales > 0
+                            ? Math.Round(
+                                (double)emp.TotalDocumentos * 100 / totalDocumentosGenerales,
+                                2
+                            )
+                            : 0
+                    })
+                    .OrderByDescending(x => x.totalDocumentos)
+                    .ToList();
+
+                // 🟢 4.5 - NUEVO: Procesar tipologías calculando porcentajes sobre el total general real
+                var tiposList = tiposTemp
+                    .Select(t => new {
+                        nombre = t.Nombre,
+                        total = t.Total,
+                        porcentaje = totalDocumentosGenerales > 0
+                            ? Math.Round((double)t.Total * 100 / totalDocumentosGenerales, 2)
+                            : 0
+                    })
+                    .ToList();
+
+                // 5️- Respuesta final unificada enviada a Vue
+                var respuestaFinal = new {
+                    totalDocumentosGenerales,
+                    empresas = empresasList,
+                    tiposDocumentos = tiposList // 🟢 Inyectado con el nombre de propiedad exacto que lee el script setup
+                };
+
+                return Ok(respuestaFinal);
+            } catch (Exception ex) {
+                return BadRequest(
+                    $"Error en el controlador (Código 1099/Timeout): {ex.Message}"
+                );
+            }
+        }
+    } 
+} 
