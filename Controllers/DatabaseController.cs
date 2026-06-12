@@ -629,5 +629,222 @@ namespace ALOControlEstadistica.Controllers {
                 return BadRequest($"Error en el controlador (Código 1099/Timeout): {ex.Message}");
             }
         }
+
+        /// GET: api/database/stats-terceros/{dbName}
+        /// Cuenta de forma agrupada los terceros asociados a cada empresa dentro de la BBDD AMERP elegida.
+        [HttpGet("stats-terceros/{dbName}")]
+        public async Task<IActionResult> GetEmpresaTercerosStats(string dbName) {
+            long totalTercerosGenerales = 0;
+
+            try {
+                if (string.IsNullOrEmpty(dbName)) {
+                    return BadRequest(new { error = "El nombre de la base de datos no puede estar vacío." });
+                }
+
+                if (!System.Text.RegularExpressions.Regex.IsMatch(dbName, @"^[a-zA-Z0-9_]+$")) {
+                    return BadRequest(new { error = "Nombre de base de datos no válido." });
+                }
+
+                var listaEmpresasCentral = new List<Tuple<string, string>>();
+                var dictTerceros = new Dictionary<string, long>();
+                var dictTiposGlobales = new Dictionary<string, long>();
+
+                // Diccionarios en memoria para indexar las columnas a velocidad de RAM
+                var dictT0 = new Dictionary<string, long>(); var dictT1 = new Dictionary<string, long>();
+                var dictT2 = new Dictionary<string, long>(); var dictT3 = new Dictionary<string, long>();
+                var dictT4 = new Dictionary<string, long>(); var dictT5 = new Dictionary<string, long>();
+                var dictT6 = new Dictionary<string, long>(); var dictT7 = new Dictionary<string, long>();
+                var dictT8 = new Dictionary<string, long>(); var dictT9 = new Dictionary<string, long>();
+                var dictT10 = new Dictionary<string, long>(); var dictT11 = new Dictionary<string, long>();
+                var dictT12 = new Dictionary<string, long>(); var dictT13 = new Dictionary<string, long>();
+                var dictT14 = new Dictionary<string, long>(); var dictT15 = new Dictionary<string, long>();
+                var dictT16 = new Dictionary<string, long>(); var dictT17 = new Dictionary<string, long>();
+                var dictT18 = new Dictionary<string, long>(); var dictT19 = new Dictionary<string, long>();
+                var dictT20 = new Dictionary<string, long>(); var dictT21 = new Dictionary<string, long>();
+                var dictTNull = new Dictionary<string, long>();
+
+                using (var conn = new SqlConnection(_connectionString)) {
+                    await conn.OpenAsync();
+
+                    // 1️. Recuperar mapa de empresas activas desde la maestra central
+                    string sqlEmpresas = @"
+                SELECT CAST(Id AS VARCHAR(50)) AS Id, Nombre
+                FROM AMSystemRegistroCloud.dbo.Empresas
+                WHERE LTRIM(RTRIM(UPPER(BaseActiva))) = LTRIM(RTRIM(UPPER(@DbName)));";
+
+                    using (var cmd = new SqlCommand(sqlEmpresas, conn)) {
+                        cmd.Parameters.AddWithValue("@DbName", dbName);
+                        using (var rdr = await cmd.ExecuteReaderAsync()) {
+                            while (await rdr.ReadAsync()) {
+                                listaEmpresasCentral.Add(new Tuple<string, string>(
+                                    rdr["Id"].ToString() ?? string.Empty,
+                                    rdr["Nombre"].ToString() ?? string.Empty
+                                ));
+                            }
+                        }
+                    }
+
+                    // 2️. CONSULTA PIVOT INMUNE: Ataca a 'FicheroTerceros' aplicando el filtro de BorradoLogico
+                    string sqlTerceros = $@"
+                SELECT
+                    CAST(Id_Empresa AS VARCHAR(50)) AS Id_Empresa,
+                    COUNT(*) AS Total,
+                    SUM(CASE WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '0' THEN 1 ELSE 0 END) AS T0,   -- Cliente
+                    SUM(CASE WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '1' THEN 1 ELSE 0 END) AS T1,   -- Proveedor
+                    SUM(CASE WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '2' THEN 1 ELSE 0 END) AS T2,   -- Aplicador
+                    SUM(CASE WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '4' THEN 1 ELSE 0 END) AS T3,   -- Asesor
+                    SUM(CASE WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '5' THEN 1 ELSE 0 END) AS T4,   -- Representante Legal
+                    SUM(CASE WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '6' THEN 1 ELSE 0 END) AS T5,   -- Taxista
+                    SUM(CASE WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '7' THEN 1 ELSE 0 END) AS T6,   -- Trabajador
+                    SUM(CASE WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '8' THEN 1 ELSE 0 END) AS T7,   -- Vendedor
+                    SUM(CASE WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '9' THEN 1 ELSE 0 END) AS T8,   -- Almacén
+                    SUM(CASE WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '10' THEN 1 ELSE 0 END) AS T9,  -- Sucursal
+                    SUM(CASE WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '11' THEN 1 ELSE 0 END) AS T10, -- Entidades Administrativas
+                    SUM(CASE WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '12' THEN 1 ELSE 0 END) AS T11, -- Transportista
+                    SUM(CASE WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '13' THEN 1 ELSE 0 END) AS T12, -- Agente Transporte
+                    SUM(CASE WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '14' THEN 1 ELSE 0 END) AS T13, -- Conductor
+                    SUM(CASE WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '15' THEN 1 ELSE 0 END) AS T14, -- Autorizado
+                    SUM(CASE WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '16' THEN 1 ELSE 0 END) AS T15, -- Puesto Compra
+                    SUM(CASE WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '17' THEN 1 ELSE 0 END) AS T16, -- Socio
+                    SUM(CASE WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '18' THEN 1 ELSE 0 END) AS T17, -- Productor
+                    SUM(CASE WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '19' THEN 1 ELSE 0 END) AS T18, -- Laboratorio
+                    SUM(CASE WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '20' THEN 1 ELSE 0 END) AS T19, -- Preparador
+                    SUM(CASE WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '21' THEN 1 ELSE 0 END) AS T20, -- Empaquetador
+                    SUM(CASE WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '99' THEN 1 ELSE 0 END) AS T21, -- Sin Determinar
+                    SUM(CASE WHEN Tipo IS NULL THEN 1 ELSE 0 END) AS TNull
+                FROM [{dbName}].dbo.FicheroTerceros
+                WHERE Id_Empresa IS NOT NULL AND (BorradoLogico = 0 OR BorradoLogico IS NULL)
+                GROUP BY Id_Empresa;";
+
+                    using (var cmd = new SqlCommand(sqlTerceros, conn)) {
+                        cmd.CommandTimeout = 60;
+                        using (var rdr = await cmd.ExecuteReaderAsync()) {
+                            while (await rdr.ReadAsync()) {
+                                string idEmp = rdr["Id_Empresa"].ToString() ?? string.Empty;
+                                dictTerceros[idEmp] = Convert.ToInt64(rdr["Total"]);
+                                dictT0[idEmp] = Convert.ToInt64(rdr["T0"]); dictT1[idEmp] = Convert.ToInt64(rdr["T1"]);
+                                dictT2[idEmp] = Convert.ToInt64(rdr["T2"]); dictT3[idEmp] = Convert.ToInt64(rdr["T3"]);
+                                dictT4[idEmp] = Convert.ToInt64(rdr["T4"]); dictT5[idEmp] = Convert.ToInt64(rdr["T5"]);
+                                dictT6[idEmp] = Convert.ToInt64(rdr["T6"]); dictT7[idEmp] = Convert.ToInt64(rdr["T7"]);
+                                dictT8[idEmp] = Convert.ToInt64(rdr["T8"]); dictT9[idEmp] = Convert.ToInt64(rdr["T9"]);
+                                dictT10[idEmp] = Convert.ToInt64(rdr["T10"]); dictT11[idEmp] = Convert.ToInt64(rdr["T11"]);
+                                dictT12[idEmp] = Convert.ToInt64(rdr["T12"]); dictT13[idEmp] = Convert.ToInt64(rdr["T13"]);
+                                dictT14[idEmp] = Convert.ToInt64(rdr["T14"]); dictT15[idEmp] = Convert.ToInt64(rdr["T15"]);
+                                dictT16[idEmp] = Convert.ToInt64(rdr["T16"]); dictT17[idEmp] = Convert.ToInt64(rdr["T17"]);
+                                dictT18[idEmp] = Convert.ToInt64(rdr["T18"]); dictT19[idEmp] = Convert.ToInt64(rdr["T19"]);
+                                dictT20[idEmp] = Convert.ToInt64(rdr["T20"]); dictT21[idEmp] = Convert.ToInt64(rdr["T21"]);
+                                dictTNull[idEmp] = Convert.ToInt64(rdr["TNull"]);
+                            }
+                        }
+                    }
+
+                    // 3️. Conteo macro agrupado para las tarjetas visuales
+                    string sqlTipos = $@"
+                SELECT
+                    CASE 
+                        WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '0' THEN 'Cliente' WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '1' THEN 'Proveedor' 
+                        WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '2' THEN 'Aplicador' WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '4' THEN 'Asesor' 
+                        WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '5' THEN 'Representante Legal' WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '6' THEN 'Taxista'
+                        WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '7' THEN 'Trabajador' WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '8' THEN 'Vendedor' 
+                        WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '9' THEN 'Almacén' WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '10' THEN 'Sucursal' 
+                        WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '11' THEN 'Entidades Administrativas' WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '12' THEN 'Transportista'
+                        WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '13' THEN 'Agente Transporte' WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '14' THEN 'Conductor' 
+                        WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '15' THEN 'Autorizado' WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '16' THEN 'Puesto Compra' 
+                        WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '17' THEN 'Socio' WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '18' THEN 'Productor'
+                        WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '19' THEN 'Laboratorio' WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '20' THEN 'Preparador'
+                        WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '21' THEN 'Empaquetador' WHEN LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))) = '99' THEN 'Sin Determinar' 
+                        ELSE 'Otro (Tipo: ' + ISNULL(LTRIM(RTRIM(CAST(Tipo AS VARCHAR(10)))), 'Null') + ')'
+                    END AS TipoNombre,
+                    COUNT(*) AS Total
+                FROM [{dbName}].dbo.FicheroTerceros
+                WHERE Id_Empresa IS NOT NULL AND (BorradoLogico = 0 OR BorradoLogico IS NULL)
+                GROUP BY Tipo;";
+
+                    using (var cmd = new SqlCommand(sqlTipos, conn)) {
+                        using (var rdr = await cmd.ExecuteReaderAsync()) {
+                            while (await rdr.ReadAsync()) {
+                                string tipoNombre = rdr["TipoNombre"].ToString() ?? "Otro";
+                                dictTiposGlobales[tipoNombre] = Convert.ToInt64(rdr["Total"]);
+                            }
+                        }
+                    }
+                }
+
+                // 4️. Consolidación de datos físicos en memoria
+                var empresasListaFisica = listaEmpresasCentral.Select(emp => {
+                    long total = dictTerceros.TryGetValue(emp.Item1, out long t) ? t : 0;
+                    return new { Id = emp.Item1, Nombre = emp.Item2, Total = total };
+                }).ToList();
+
+                totalTercerosGenerales = empresasListaFisica.Sum(x => x.Total);
+
+                // 5️. Mapeo final del DTO para Vue
+                var empresasList = empresasListaFisica
+                    .Select(emp => {
+                        dictT0.TryGetValue(emp.Id, out long t0); dictT1.TryGetValue(emp.Id, out long t1);
+                        dictT2.TryGetValue(emp.Id, out long t2); dictT3.TryGetValue(emp.Id, out long t3);
+                        dictT4.TryGetValue(emp.Id, out long t4); dictT5.TryGetValue(emp.Id, out long t5);
+                        dictT6.TryGetValue(emp.Id, out long t6); dictT7.TryGetValue(emp.Id, out long t7);
+                        dictT8.TryGetValue(emp.Id, out long t8); dictT9.TryGetValue(emp.Id, out long t9);
+                        dictT10.TryGetValue(emp.Id, out long t10); dictT11.TryGetValue(emp.Id, out long t11);
+                        dictT12.TryGetValue(emp.Id, out long t12); dictT13.TryGetValue(emp.Id, out long t13);
+                        dictT14.TryGetValue(emp.Id, out long t14); dictT15.TryGetValue(emp.Id, out long t15);
+                        dictT16.TryGetValue(emp.Id, out long t16); dictT17.TryGetValue(emp.Id, out long t17);
+                        dictT18.TryGetValue(emp.Id, out long t18); dictT19.TryGetValue(emp.Id, out long t19);
+                        dictT20.TryGetValue(emp.Id, out long t20); dictT21.TryGetValue(emp.Id, out long t21);
+                        dictTNull.TryGetValue(emp.Id, out long tN);
+
+                        return new {
+                            empresaId = emp.Id,
+                            empresaNombre = emp.Nombre,
+                            totalTerceros = emp.Total,
+                            tipo0 = t0,
+                            tipo1 = t1,
+                            tipo2 = t2,
+                            tipo3 = t3,
+                            tipo4 = t4,
+                            tipo5 = t5,
+                            tipo6 = t6,
+                            tipo7 = t7,
+                            tipo8 = t8,
+                            tipo9 = t9,
+                            tipo10 = t10,
+                            tipo11 = t11,
+                            tipo12 = t12,
+                            tipo13 = t13,
+                            tipo14 = t14,
+                            tipo15 = t15,
+                            tipo16 = t16,
+                            tipo17 = t17,
+                            tipo18 = t18,
+                            tipo19 = t19,
+                            tipo20 = t20,
+                            tipo21 = t21,
+                            tipoNull = tN,
+                            porcentaje = totalTercerosGenerales > 0 ? Math.Round((double)emp.Total * 100 / totalTercerosGenerales, 2) : 0
+                        };
+                    })
+                    .OrderByDescending(x => x.totalTerceros)
+                    .ToList();
+
+                var tiposTercerosList = dictTiposGlobales.Select(kv => new {
+                    nombre = kv.Key,
+                    total = kv.Value,
+                    porcentaje = totalTercerosGenerales > 0 ? Math.Round((double)kv.Value * 100 / totalTercerosGenerales, 2) : 0
+                }).OrderByDescending(o => o.total).ToList();
+
+                return Ok(new {
+                    totalTercerosGenerales,
+                    empresas = empresasList,
+                    tiposTerceros = tiposTercerosList
+                });
+
+            } catch (Exception ex) {
+                // Enviar un JSON estructurado para que el Front no salte por los aires al parsear
+                return Ok(new { error = true, mensaje = ex.Message });
+            }
+        }
+
+
     }
 }
