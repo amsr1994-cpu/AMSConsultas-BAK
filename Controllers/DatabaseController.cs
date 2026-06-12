@@ -1,8 +1,10 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using System.Linq;
 
 namespace ALOControlEstadistica.Controllers {
     [ApiController]
@@ -15,11 +17,9 @@ namespace ALOControlEstadistica.Controllers {
         // 🏢 SECCIÓN 1: MONITORIZACIÓN GLOBAL DE TABLAS (DASHBOARD PRINCIPAL)
         // ==========================================================================
 
-       
         /// GET: api/database/list
         /// Recupera un listado con los nombres de todas las bases de datos del servidor,
         /// saltándose las del sistema nativo de Microsoft (master, model, msdb, tempdb).
-        
         [HttpGet("list")]
         public async Task<IActionResult> GetDatabases() {
             var dbs = new List<string>();
@@ -43,11 +43,9 @@ namespace ALOControlEstadistica.Controllers {
             }
         }
 
-       
         /// GET: api/database/stats/{dbName}
         /// Lógica de alto rendimiento para contar el volumen de filas de todas las tablas de una BD.
         /// No hace COUNT(*) físicos pesados; lee los metadatos de los índices en la memoria RAM del servidor.
-        
         [HttpGet("stats/{dbName}")]
         public async Task<IActionResult> GetTableStats(string dbName) {
             var stats = new List<object>();
@@ -58,7 +56,6 @@ namespace ALOControlEstadistica.Controllers {
                     await conn.ChangeDatabaseAsync(dbName);
 
                     // ⚡ FOTO GLOBAL: Consulta a catálogos del sistema para saber el peso de las tablas.
-                    // LEFT JOIN a sys.columns mapea dinámicamente si la tabla implementa borrado lógico.
                     string sqlMetadatos = @"
                         SELECT 
                             t.name AS [Tabla],
@@ -76,7 +73,7 @@ namespace ALOControlEstadistica.Controllers {
                     using (var rdr = await cmd.ExecuteReaderAsync()) {
                         while (await rdr.ReadAsync()) {
                             mapeoFilas.Add(new {
-                                Tabla = rdr["Tabla"].ToString(),
+                                Tabla = rdr["Tabla"].ToString() ?? string.Empty,
                                 TotalFilas = Convert.ToInt64(rdr["TotalFilas"]),
                                 TieneBorrado = Convert.ToInt32(rdr["TieneBorradoLogico"])
                             });
@@ -92,7 +89,6 @@ namespace ALOControlEstadistica.Controllers {
 
                         if (item.TieneBorrado == 1 && total > 0) {
                             try {
-                                // SQL Server usa un 'Index Scan' sobre la columna de borrado, respondiendo en 0ms
                                 string sqlEliminados = $"SELECT COUNT(1) FROM [{item.Tabla}] WHERE BorradoLogico = 1";
                                 using (var cmdElim = new SqlCommand(sqlEliminados, conn)) {
                                     eliminados = Convert.ToInt64(await cmdElim.ExecuteScalarAsync());
@@ -101,7 +97,6 @@ namespace ALOControlEstadistica.Controllers {
                             } catch { /* Salvaguarda por si la tabla se bloquea en producción */ }
                         }
 
-                        // Mapeamos el objeto con las propiedades en minúscula exacta que espera Vue 3
                         stats.Add(new {
                             tabla = item.Tabla,
                             totalFilas = total,
@@ -116,10 +111,8 @@ namespace ALOControlEstadistica.Controllers {
             }
         }
 
-        
         /// GET: api/database/empresas
         /// Recupera un listado plano de códigos y nombres comerciales de empresas del almacén máster.
-        
         [HttpGet("empresas")]
         public async Task<IActionResult> GetEmpresas() {
             var lista = new List<object>();
@@ -133,8 +126,8 @@ namespace ALOControlEstadistica.Controllers {
                     using (var reader = await command.ExecuteReaderAsync()) {
                         while (await reader.ReadAsync()) {
                             lista.Add(new {
-                                cd_empresa = reader["cd_empresa"]?.ToString(),
-                                nombre_empresa = reader["nombre_empresa"]?.ToString()
+                                cd_empresa = reader["cd_empresa"]?.ToString() ?? string.Empty,
+                                nombre_empresa = reader["nombre_empresa"]?.ToString() ?? string.Empty
                             });
                         }
                     }
@@ -149,11 +142,9 @@ namespace ALOControlEstadistica.Controllers {
         // 💾 SECCIÓN 2: ANALÍTICA DE DISCOS Y ALMACENAMIENTO (QUERIES DEL JEFE)
         // ==========================================================================
 
-       
         /// GET: api/database/disk-summary
         /// Interroga a las funciones dinámicas del sistema operativo (sys.dm_os_volume_stats)
         /// para calcular el espacio total, espacio libre y porcentaje de salud de los discos duros del servidor.
-        
         [HttpGet("disk-summary")]
         public async Task<IActionResult> GetDiskSummary() {
             var resultados = new List<object>();
@@ -178,7 +169,7 @@ namespace ALOControlEstadistica.Controllers {
                     using (var reader = await cmd.ExecuteReaderAsync()) {
                         while (await reader.ReadAsync()) {
                             resultados.Add(new {
-                                driveLetter = reader["drive_letter"].ToString(),
+                                driveLetter = reader["drive_letter"].ToString() ?? string.Empty,
                                 totalBytes = Convert.ToInt64(reader["total_bytes"]),
                                 freeBytes = Convert.ToInt64(reader["free_bytes"]),
                                 totalGb = Convert.ToDouble(reader["total_gb"]),
@@ -194,10 +185,8 @@ namespace ALOControlEstadistica.Controllers {
             }
         }
 
-       
         /// GET: api/database/db-drive-sizes
         /// Muestra el tamaño que ocupa cada base de datos (datos + transacciones) desglosado por unidad de disco.
-        
         [HttpGet("db-drive-sizes")]
         public async Task<IActionResult> GetDbDriveSizes() {
             var resultados = new List<object>();
@@ -221,9 +210,9 @@ namespace ALOControlEstadistica.Controllers {
                     using (var reader = await cmd.ExecuteReaderAsync()) {
                         while (await reader.ReadAsync()) {
                             resultados.Add(new {
-                                databaseName = reader["database_name"].ToString(),
-                                drives = reader["drives"].ToString(),
-                                driveSizes = reader["drive_sizes"].ToString(),
+                                databaseName = reader["database_name"].ToString() ?? string.Empty,
+                                drives = reader["drives"].ToString() ?? string.Empty,
+                                driveSizes = reader["drive_sizes"].ToString() ?? string.Empty,
                                 totalSizeMb = Convert.ToDouble(reader["total_size_mb"])
                             });
                         }
@@ -235,10 +224,8 @@ namespace ALOControlEstadistica.Controllers {
             }
         }
 
-        
         /// GET: api/database/db-drive-details
         /// Genera un informe exhaustivo unificando las cuotas ocupadas de las BDs junto con el espacio libre del disco físico.
-       
         [HttpGet("db-drive-details")]
         public async Task<IActionResult> GetDbDriveDetails() {
             var resultados = new List<object>();
@@ -268,11 +255,11 @@ namespace ALOControlEstadistica.Controllers {
                     using (var reader = await cmd.ExecuteReaderAsync()) {
                         while (await reader.ReadAsync()) {
                             resultados.Add(new {
-                                databaseName = reader["database_name"].ToString(),
-                                drives = reader["drives"].ToString(),
-                                driveSizes = reader["drive_sizes"].ToString(),
+                                databaseName = reader["database_name"].ToString() ?? string.Empty,
+                                drives = reader["drives"].ToString() ?? string.Empty,
+                                driveSizes = reader["drive_sizes"].ToString() ?? string.Empty,
                                 totalSizeMb = Convert.ToDouble(reader["total_size_mb"]),
-                                freeSpaceByDrive = reader["free_space_by_drive"].ToString()
+                                freeSpaceByDrive = reader["free_space_by_drive"].ToString() ?? string.Empty
                             });
                         }
                     }
@@ -283,10 +270,8 @@ namespace ALOControlEstadistica.Controllers {
             }
         }
 
-        
         /// GET: api/database/disk-health
         /// Devuelve un semáforo de estado de salud de discos duro basado en porcentajes de holgura (OK, ADVERTENCIA, CRITICO).
-        
         [HttpGet("disk-health")]
         public async Task<IActionResult> GetDiskHealth() {
             var resultados = new List<object>();
@@ -312,12 +297,12 @@ namespace ALOControlEstadistica.Controllers {
                     using (var reader = await cmd.ExecuteReaderAsync()) {
                         while (await reader.ReadAsync()) {
                             resultados.Add(new {
-                                volumen = reader["Volumen"].ToString(),
-                                totalMB = reader["Total_MB"].ToString(),
-                                libreMB = reader["Libre_MB"].ToString(),
-                                porcentajeLibre = reader["Porcentaje_Libre"].ToString(),
-                                porcentajeUsado = reader["Porcentaje_Usado"].ToString(),
-                                estado = reader["Estado"].ToString()
+                                volumen = reader["Volumen"].ToString() ?? string.Empty,
+                                totalMB = reader["Total_MB"].ToString() ?? string.Empty,
+                                libreMB = reader["Libre_MB"].ToString() ?? string.Empty,
+                                porcentajeLibre = reader["Porcentaje_Libre"].ToString() ?? string.Empty,
+                                porcentajeUsado = reader["Porcentaje_Usado"].ToString() ?? string.Empty,
+                                estado = reader["Estado"].ToString() ?? string.Empty
                             });
                         }
                     }
@@ -328,11 +313,9 @@ namespace ALOControlEstadistica.Controllers {
             }
         }
 
-        
         /// GET: api/database/size-stats
         /// Lógica analítica compleja. Lanza un iterador dinámico global (sp_MSforeachdb) para medir el espacio libre
         /// real de los archivos internos de transacciones y datos, y luego lo cruza mapeando la densidad de empresas por base de datos.
-        
         [HttpGet("size-stats")]
         public async Task<IActionResult> GetDatabaseSizeStats() {
             var resultados = new List<object>();
@@ -378,7 +361,7 @@ namespace ALOControlEstadistica.Controllers {
                             double pesoMedio = numEmpresas > 0 ? tamañoTotalGb / numEmpresas : 0;
 
                             resultados.Add(new {
-                                baseDeDatos = reader["BaseDeDatos"].ToString(),
+                                baseDeDatos = reader["BaseDeDatos"].ToString() ?? string.Empty,
                                 datos_MB = Convert.ToDouble(reader["Datos_MB"]),
                                 log_MB = Convert.ToDouble(reader["Log_MB"]),
                                 tamañoTotal_MB = Convert.ToDouble(reader["TamañoTotal_MB"]),
@@ -393,18 +376,16 @@ namespace ALOControlEstadistica.Controllers {
                 return Ok(resultados);
             } catch (Exception ex) {
                 return BadRequest(ex.Message);
-            } // 🟢 CORRECCIÓN: Se añade el cierre de bloque que faltaba en tu código original
+            }
         }
 
         // ==========================================================================
         // 🚀 SECCIÓN 3: CONTROL ANALÍTICO DE PRODUCCIÓN (GESTIÓN ERP AMERP)
         // ==========================================================================
 
-        
         /// GET: api/database/list-amerp
         /// Filtra la lista de catálogos del servidor para aislar y devolver únicamente
         /// los entornos de producción que cumplan el patrón del nombre 'AMERP%'.
-        
         [HttpGet("list-amerp")]
         public async Task<IActionResult> GetAmerpDatabaseList() {
             try {
@@ -412,13 +393,13 @@ namespace ALOControlEstadistica.Controllers {
                 using (var conn = new SqlConnection(_connectionString)) {
                     await conn.OpenAsync();
 
-                    //state = 0 garantiza que la BDD está ONLINE y accesible
+                    // state = 0 garantiza que la BDD está ONLINE y accesible
                     string sql = "SELECT name FROM sys.databases WHERE name LIKE 'AMERP%' AND state = 0 ORDER BY name;";
 
                     using (var cmd = new SqlCommand(sql, conn))
                     using (var rdr = await cmd.ExecuteReaderAsync()) {
                         while (await rdr.ReadAsync()) {
-                            dbs.Add(rdr["name"].ToString());
+                            dbs.Add(rdr["name"].ToString() ?? string.Empty);
                         }
                     }
                 }
@@ -428,11 +409,9 @@ namespace ALOControlEstadistica.Controllers {
             }
         }
 
-
+       
         /// GET: api/database/stats-documentos/{dbName}
-        /// Cuenta de forma agrupada los documentos asociados a cada empresa dentro de la BDD AMERP elegida.
-
-
+        /// Cuenta de forma agrupada los documentos asociados a cada empresa dentro de la BBDD AMERP elegida.
         [HttpGet("stats-documentos/{dbName}")]
         public async Task<IActionResult> GetEmpresaDocumentosStats(string dbName) {
             long totalDocumentosGenerales = 0;
@@ -442,80 +421,120 @@ namespace ALOControlEstadistica.Controllers {
                     return BadRequest("El nombre de la base de datos no puede estar vacío.");
                 }
 
-                // Validación de seguridad para el nombre de la BBDD
                 if (!System.Text.RegularExpressions.Regex.IsMatch(dbName, @"^[a-zA-Z0-9_]+$")) {
                     return BadRequest("Nombre de base de datos no válido.");
                 }
 
-                // Empresas de AMSystemRegistroCloud
                 var listaEmpresasCentral = new List<Tuple<string, string>>();
-
-                // Documentos agrupados por empresa
                 var dictDocumentos = new Dictionary<string, long>();
-
-                // Lista temporal para calcular porcentajes después
                 var empresasTemp = new List<(string EmpresaId, string EmpresaNombre, long TotalDocumentos)>();
-
-                // 🟢 NUEVO: Lista temporal para almacenar el desglose de tipologías mapeadas en SSMS
                 var tiposTemp = new List<(string Nombre, long Total)>();
+
+                // 14 Diccionarios para cruzar los datos reales mapeados del ERP
+                var dictTipo0 = new Dictionary<string, long>();
+                var dictTipo1 = new Dictionary<string, long>();
+                var dictTipo2 = new Dictionary<string, long>();
+                var dictTipo3 = new Dictionary<string, long>();
+                var dictTipo4 = new Dictionary<string, long>();
+                var dictTipo5 = new Dictionary<string, long>();
+                var dictTipo6 = new Dictionary<string, long>();
+                var dictTipo7 = new Dictionary<string, long>();
+                var dictTipo8 = new Dictionary<string, long>();
+                var dictTipo9 = new Dictionary<string, long>();
+                var dictTipo10 = new Dictionary<string, long>();
+                var dictTipo11 = new Dictionary<string, long>();
+                var dictTipo12 = new Dictionary<string, long>();
+                var dictTipo13 = new Dictionary<string, long>();
+                var dictTipoNull = new Dictionary<string, long>();
 
                 using (var conn = new SqlConnection(_connectionString)) {
                     await conn.OpenAsync();
 
                     // 1️- Empresas asociadas a la BBDD
                     string sqlEmpresas = @"
-                SELECT 
-                    CAST(Id AS VARCHAR(50)) AS Id,
-                    Nombre
+                SELECT CAST(Id AS VARCHAR(50)) AS Id, Nombre
                 FROM AMSystemRegistroCloud.dbo.Empresas
                 WHERE LTRIM(RTRIM(UPPER(BaseActiva))) = LTRIM(RTRIM(UPPER(@DbName)));";
 
                     using (var cmd = new SqlCommand(sqlEmpresas, conn)) {
                         cmd.Parameters.AddWithValue("@DbName", dbName);
-
                         using (var rdr = await cmd.ExecuteReaderAsync()) {
                             while (await rdr.ReadAsync()) {
-                                listaEmpresasCentral.Add(
-                                    new Tuple<string, string>(
-                                        rdr["Id"].ToString(),
-                                        rdr["Nombre"].ToString()
-                                    )
-                                );
+                                listaEmpresasCentral.Add(new Tuple<string, string>(
+                                    rdr["Id"].ToString() ?? string.Empty,
+                                    rdr["Nombre"].ToString() ?? string.Empty
+                                ));
                             }
                         }
                     }
 
-                    // 2️- Conteo de documentos agrupados por empresa
+                    // 2️- Conteo global y desglose por empresa (Mapeo de los 14 tipos del ERP)
                     string sqlDocs = $@"
                 SELECT
                     CAST(Id_Empresa AS VARCHAR(50)) AS Id_Empresa,
-                    COUNT(*) AS Total
+                    COUNT(*) AS Total,
+                    SUM(CASE WHEN Tipo = 0 THEN 1 ELSE 0 END) AS Tipo0,
+                    SUM(CASE WHEN Tipo = 1 THEN 1 ELSE 0 END) AS Tipo1,
+                    SUM(CASE WHEN Tipo = 2 THEN 1 ELSE 0 END) AS Tipo2,
+                    SUM(CASE WHEN Tipo = 3 THEN 1 ELSE 0 END) AS Tipo3,
+                    SUM(CASE WHEN Tipo = 4 THEN 1 ELSE 0 END) AS Tipo4,
+                    SUM(CASE WHEN Tipo = 5 THEN 1 ELSE 0 END) AS Tipo5,
+                    SUM(CASE WHEN Tipo = 6 THEN 1 ELSE 0 END) AS Tipo6,
+                    SUM(CASE WHEN Tipo = 7 THEN 1 ELSE 0 END) AS Tipo7,
+                    SUM(CASE WHEN Tipo = 8 THEN 1 ELSE 0 END) AS Tipo8,
+                    SUM(CASE WHEN Tipo = 9 THEN 1 ELSE 0 END) AS Tipo9,
+                    SUM(CASE WHEN Tipo = 10 THEN 1 ELSE 0 END) AS Tipo10,
+                    SUM(CASE WHEN Tipo = 11 THEN 1 ELSE 0 END) AS Tipo11,
+                    SUM(CASE WHEN Tipo = 12 THEN 1 ELSE 0 END) AS Tipo12,
+                    SUM(CASE WHEN Tipo = 13 THEN 1 ELSE 0 END) AS Tipo13,
+                    SUM(CASE WHEN Tipo IS NULL THEN 1 ELSE 0 END) AS TipoNull
                 FROM [{dbName}].dbo.Documentos
                 WHERE Id_Empresa IS NOT NULL
                 GROUP BY Id_Empresa;";
 
                     using (var cmd = new SqlCommand(sqlDocs, conn)) {
                         cmd.CommandTimeout = 60;
-
                         using (var rdr = await cmd.ExecuteReaderAsync()) {
                             while (await rdr.ReadAsync()) {
-                                string idEmp = rdr["Id_Empresa"].ToString();
-                                long total = Convert.ToInt64(rdr["Total"]);
-
-                                dictDocumentos[idEmp] = total;
+                                string idEmp = rdr["Id_Empresa"].ToString() ?? string.Empty;
+                                dictDocumentos[idEmp] = Convert.ToInt64(rdr["Total"]);
+                                dictTipo0[idEmp] = Convert.ToInt64(rdr["Tipo0"]);
+                                dictTipo1[idEmp] = Convert.ToInt64(rdr["Tipo1"]);
+                                dictTipo2[idEmp] = Convert.ToInt64(rdr["Tipo2"]);
+                                dictTipo3[idEmp] = Convert.ToInt64(rdr["Tipo3"]);
+                                dictTipo4[idEmp] = Convert.ToInt64(rdr["Tipo4"]);
+                                dictTipo5[idEmp] = Convert.ToInt64(rdr["Tipo5"]);
+                                dictTipo6[idEmp] = Convert.ToInt64(rdr["Tipo6"]);
+                                dictTipo7[idEmp] = Convert.ToInt64(rdr["Tipo7"]);
+                                dictTipo8[idEmp] = Convert.ToInt64(rdr["Tipo8"]);
+                                dictTipo9[idEmp] = Convert.ToInt64(rdr["Tipo9"]);
+                                dictTipo10[idEmp] = Convert.ToInt64(rdr["Tipo10"]);
+                                dictTipo11[idEmp] = Convert.ToInt64(rdr["Tipo11"]);
+                                dictTipo12[idEmp] = Convert.ToInt64(rdr["Tipo12"]);
+                                dictTipo13[idEmp] = Convert.ToInt64(rdr["Tipo13"]);
+                                dictTipoNull[idEmp] = Convert.ToInt64(rdr["TipoNull"]);
                             }
                         }
                     }
 
-                    // 🟢 2.5 - NUEVO: Conteo de documentos agrupados por tipo numérico traducido (Validado en SSMS)
+                    // 3️- Conteo agrupado general con el nuevo diccionario del ERP
                     string sqlTipos = $@"
                 SELECT
                     CASE 
-                        WHEN Tipo = 0 THEN 'Albaranes'
-                        WHEN Tipo = 1 THEN 'Facturas'
+                        WHEN Tipo = 0 THEN 'Facturas'
+                        WHEN Tipo = 1 THEN 'Pedidos'
+                        WHEN Tipo = 2 THEN 'Albaranes'
                         WHEN Tipo = 3 THEN 'Presupuestos'
-                        WHEN Tipo = 4 THEN 'Pedidos'
-                        WHEN Tipo = 5 THEN 'Otros Documentos'
+                        WHEN Tipo = 4 THEN 'Contratos'
+                        WHEN Tipo = 5 THEN 'Partes de Caja'
+                        WHEN Tipo = 6 THEN 'Inventarios'
+                        WHEN Tipo = 7 THEN 'Bajas'
+                        WHEN Tipo = 8 THEN 'Traspasos Almacén'
+                        WHEN Tipo = 9 THEN 'Fabricación'
+                        WHEN Tipo = 10 THEN 'Despieces'
+                        WHEN Tipo = 11 THEN 'Liquidaciones'
+                        WHEN Tipo = 12 THEN 'Partes de Trabajo'
+                        WHEN Tipo = 13 THEN 'Órdenes de Trabajo'
                         WHEN Tipo IS NULL THEN 'Sin Clasificar'
                         ELSE 'Tipo ' + CAST(Tipo AS VARCHAR(10))
                     END AS TipoDoc,
@@ -526,11 +545,10 @@ namespace ALOControlEstadistica.Controllers {
 
                     using (var cmd = new SqlCommand(sqlTipos, conn)) {
                         cmd.CommandTimeout = 60;
-
                         using (var rdr = await cmd.ExecuteReaderAsync()) {
                             while (await rdr.ReadAsync()) {
                                 tiposTemp.Add((
-                                    rdr["TipoDoc"].ToString(),
+                                    rdr["TipoDoc"].ToString() ?? "Sin Clasificar",
                                     Convert.ToInt64(rdr["Total"])
                                 ));
                             }
@@ -538,44 +556,60 @@ namespace ALOControlEstadistica.Controllers {
                     }
                 }
 
-                // 3️- Primera pasada: calcular total general
+                // 4️- Calcular total general en memoria
                 foreach (var emp in listaEmpresasCentral) {
                     string empresaId = emp.Item1;
-                    string empresaNombre = emp.Item2;
-
-                    long totalDocs = dictDocumentos.TryGetValue(
-                        empresaId,
-                        out long docs
-                    )
-                    ? docs
-                    : 0;
-
+                    long totalDocs = dictDocumentos.TryGetValue(empresaId, out long docs) ? docs : 0;
                     totalDocumentosGenerales += totalDocs;
-
-                    empresasTemp.Add((
-                        empresaId,
-                        empresaNombre,
-                        totalDocs
-                    ));
+                    empresasTemp.Add((empresaId, emp.Item2, totalDocs));
                 }
 
-                // 4️- Segunda pasada: calcular porcentajes de empresas
+                // 5️- Segunda pasada: Construcción segura del objeto para Vue
                 var empresasList = empresasTemp
-                    .Select(emp => new {
-                        empresaId = emp.EmpresaId,
-                        empresaNombre = emp.EmpresaNombre,
-                        totalDocumentos = emp.TotalDocumentos,
-                        porcentaje = totalDocumentosGenerales > 0
-                            ? Math.Round(
-                                (double)emp.TotalDocumentos * 100 / totalDocumentosGenerales,
-                                2
-                            )
-                            : 0
+                    .Select(emp => {
+                        dictTipo0.TryGetValue(emp.EmpresaId, out long t0);
+                        dictTipo1.TryGetValue(emp.EmpresaId, out long t1);
+                        dictTipo2.TryGetValue(emp.EmpresaId, out long t2);
+                        dictTipo3.TryGetValue(emp.EmpresaId, out long t3);
+                        dictTipo4.TryGetValue(emp.EmpresaId, out long t4);
+                        dictTipo5.TryGetValue(emp.EmpresaId, out long t5);
+                        dictTipo6.TryGetValue(emp.EmpresaId, out long t6);
+                        dictTipo7.TryGetValue(emp.EmpresaId, out long t7);
+                        dictTipo8.TryGetValue(emp.EmpresaId, out long t8);
+                        dictTipo9.TryGetValue(emp.EmpresaId, out long t9);
+                        dictTipo10.TryGetValue(emp.EmpresaId, out long t10);
+                        dictTipo11.TryGetValue(emp.EmpresaId, out long t11);
+                        dictTipo12.TryGetValue(emp.EmpresaId, out long t12);
+                        dictTipo13.TryGetValue(emp.EmpresaId, out long t13);
+                        dictTipoNull.TryGetValue(emp.EmpresaId, out long tN);
+
+                        return new {
+                            empresaId = emp.EmpresaId,
+                            empresaNombre = emp.EmpresaNombre,
+                            totalDocumentos = emp.TotalDocumentos,
+                            tipo0 = t0,
+                            tipo1 = t1,
+                            tipo2 = t2,
+                            tipo3 = t3,
+                            tipo4 = t4,
+                            tipo5 = t5,
+                            tipo6 = t6,
+                            tipo7 = t7,
+                            tipo8 = t8,
+                            tipo9 = t9,
+                            tipo10 = t10,
+                            tipo11 = t11,
+                            tipo12 = t12,
+                            tipo13 = t13,
+                            tipoNull = tN,
+                            porcentaje = totalDocumentosGenerales > 0
+                                ? Math.Round((double)emp.TotalDocumentos * 100 / totalDocumentosGenerales, 2)
+                                : 0
+                        };
                     })
                     .OrderByDescending(x => x.totalDocumentos)
                     .ToList();
 
-                // 🟢 4.5 - NUEVO: Procesar tipologías calculando porcentajes sobre el total general real
                 var tiposList = tiposTemp
                     .Select(t => new {
                         nombre = t.Nombre,
@@ -586,19 +620,14 @@ namespace ALOControlEstadistica.Controllers {
                     })
                     .ToList();
 
-                // 5️- Respuesta final unificada enviada a Vue
-                var respuestaFinal = new {
+                return Ok(new {
                     totalDocumentosGenerales,
                     empresas = empresasList,
-                    tiposDocumentos = tiposList // 🟢 Inyectado con el nombre de propiedad exacto que lee el script setup
-                };
-
-                return Ok(respuestaFinal);
+                    tiposDocumentos = tiposList
+                });
             } catch (Exception ex) {
-                return BadRequest(
-                    $"Error en el controlador (Código 1099/Timeout): {ex.Message}"
-                );
+                return BadRequest($"Error en el controlador (Código 1099/Timeout): {ex.Message}");
             }
         }
-    } 
-} 
+    }
+}
