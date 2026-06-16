@@ -98,32 +98,39 @@ namespace ALOControlEstadistica.Services {
             string sqlCount = "SELECT COUNT(*) FROM [Usuarios]";
             int totalCount = await _db.ExecuteScalarAsync<int>(sqlCount);
 
-            // Traemos los campos mapeados. Usamos ISNULL y CAST para que Dapper devuelva booleanos nativos correctos a Vue
-            // 💡 Dentro de ObtenerListaUsuariosPaginadaAsync en PanelService.cs:
-
-            // 💡 Modifica el método ObtenerListaUsuariosPaginadaAsync en PanelService.cs con el cruce por ID numérico:
-
+            // Traemos los campos mapeados más la auditoría de seguridad integrada de webpages_Membership
             string sqlData = @"
-    SELECT 
-        u.[Usuario] as usuario,
-        u.[Nombre] as nombre,
-        u.[Apellidos] as apellidos,
-        u.[EMail] as email,
-        u.[FechaCreacion] as fechaCreacion,
-        -- 💡 Subconsulta definitiva: Cruzamos el ID numérico del usuario con el Id_Usuario intermedio
-        (SELECT COUNT(*) 
-         FROM [dbo].[EmpresasUsuarios] eu 
-         WHERE eu.[Id_Usuario] = u.[Id]) as numEmpresas,
-        CAST(ISNULL(u.[Confirmado], 0) AS BIT) as confirmado,
-        CAST(ISNULL(u.[Desactivar], 0) AS BIT) as desactivado,
-        CAST(0 AS BIT) as borrado
-    FROM [Usuarios] u
-    ORDER BY u.[FechaCreacion] DESC
-    OFFSET @skip ROWS FETCH NEXT @size ROWS ONLY";
+        SELECT 
+            u.[Usuario] as usuario,
+            u.[Nombre] as nombre,
+            u.[Apellidos] as apellidos,
+            u.[EMail] as email,
+            u.[FechaCreacion] as fechaCreacion,
+            
+            -- Subconsulta para contar empresas
+            (SELECT COUNT(*) 
+             FROM [dbo].[EmpresasUsuarios] eu 
+             WHERE eu.[Id_Usuario] = u.[Id]) as numEmpresas,
+            
+            CAST(ISNULL(u.[Confirmado], 0) AS BIT) as confirmado,
+            CAST(ISNULL(u.[Desactivar], 0) AS BIT) as desactivado,
+            CAST(0 AS BIT) as borrado,
+
+            -- 🟢 NUEVOS CAMPOS DE AUDITORÍA INTEGRADOS DIRECTAMENTE
+            ISNULL(m.[PasswordFailuresSinceLastSuccess], 0) as intentosFallidos,
+            m.[LastPasswordFailureDate] as ultimoFallo,
+            m.[PasswordChangedDate] as passwordChangedDate
+
+        FROM [dbo].[Usuarios] u
+        -- 💡 Cruzamos limpiamente el alias String/Varchar con el UserId Entero
+        LEFT JOIN [dbo].[webpages_Membership] m ON TRY_CAST(RTRIM(u.[Usuario]) AS INT) = m.[UserId]
+        
+        ORDER BY u.[FechaCreacion] DESC
+        OFFSET @skip ROWS FETCH NEXT @size ROWS ONLY";
 
             var items = await _db.QueryAsync<object>(sqlData, new { skip, size });
 
-            // Devolvemos el formato exacto de objeto que espera tu Front
+            // Devolvemos el formato exacto de objeto que espera tu Front (con PascalCase/camelCase unificado)
             return new { Items = items, TotalCount = totalCount };
         }
 
@@ -164,6 +171,37 @@ namespace ALOControlEstadistica.Services {
         FROM [Usuarios]";
 
             return await _db.QueryFirstOrDefaultAsync<object>(sql);
+        }
+
+        public async Task<object> ObtenerSeguridadUsuarioAsync(string aliasUsuario) {
+            // 🟢 Cruce real verificado por SQL: Membership se une con el número del alias de usuario
+            string sql = @"
+        SELECT 
+            m.[LastPasswordFailureDate] as lastPasswordFailureDate,
+            ISNULL(m.[PasswordFailuresSinceLastSuccess], 0) as passwordFailuresSinceLastSuccess,
+            m.[PasswordChangedDate] as passwordChangedDate
+        FROM [dbo].[Usuarios] u
+        LEFT JOIN [AMSYSTEMRegistroCloud].[dbo].[webpages_Membership] m 
+            ON m.[UserId] = TRY_CAST(RTRIM(u.[Usuario]) AS INT)
+        WHERE RTRIM(u.[Usuario]) = RTRIM(@aliasUsuario)";
+
+            return await _db.QueryFirstOrDefaultAsync<object>(sql, new { aliasUsuario = aliasUsuario?.Trim() });
+        }
+
+        public async Task<IEnumerable<object>> ObtenerTopUsuariosFallosAsync() {
+            string sql = @"
+        SELECT TOP 20
+            u.[Usuario] as usuario,
+            u.[Nombre] + ' ' + ISNULL(u.[Apellidos], '') as nombreCompleto,
+            u.[EMail] as email,
+            m.[PasswordFailuresSinceLastSuccess] as intentosFallidos,
+            m.[LastPasswordFailureDate] as ultimoFallo
+        FROM [dbo].[webpages_Membership] m
+        INNER JOIN [dbo].[Usuarios] u ON TRY_CAST(RTRIM(u.[Usuario]) AS INT) = m.[UserId]
+        WHERE m.[PasswordFailuresSinceLastSuccess] > 0
+        ORDER BY m.[PasswordFailuresSinceLastSuccess] DESC, m.[LastPasswordFailureDate] DESC";
+
+            return await _db.QueryAsync<object>(sql);
         }
     }
 }

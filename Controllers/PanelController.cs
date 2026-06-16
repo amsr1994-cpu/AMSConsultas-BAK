@@ -62,5 +62,18 @@ namespace ALOControlEstadistica.Controllers {
             var res = await _panelService.ObtenerKpisUsuariosTemporalesAsync();
             return Ok(res);
         }
+
+        [HttpGet("usuario/seguridad/{aliasUsuario}")]
+        public async Task<IActionResult> GetSeguridadUsuario(string aliasUsuario) {
+            var resultado = await _panelService.ObtenerSeguridadUsuarioAsync(aliasUsuario);
+            if (resultado == null) return NotFound();
+            return Ok(resultado);
+        }
+
+        [HttpGet("usuarios/top-fallos")]
+        public async Task<IActionResult> GetTopUsuariosFallos() {
+            var resultado = await _panelService.ObtenerTopUsuariosFallosAsync();
+            return Ok(resultado);
+        }
     }
 }
